@@ -28,7 +28,7 @@ return {
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "token",
+      colorscheme = "monokai-nightasty",
     },
   },
 

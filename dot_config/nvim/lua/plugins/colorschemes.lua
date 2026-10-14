@@ -35,12 +35,12 @@ return {
           colors.yellow = "#c17c23"
           colors.purple = "#7257ba"
         else
-          colors.blue = "#5ad4e6" -- accent5
-          colors.green = "#7bd88f" -- accent4
+          -- colors.blue = "#5ad4e6" -- accent5
+          -- colors.green = "#7bd88f" -- accent4
           colors.magenta = "#fc618d" -- accent1
-          colors.orange = "#fd9353" -- accent2
-          colors.purple = "#948ae3" -- accent6
-          colors.yellow = "#fce566" -- accent3
+          -- colors.orange = "#fd9353" -- accent2
+          -- colors.purple = "#948ae3" -- accent6
+          -- colors.yellow = "#fce566" -- accent3
 
           colors.blue_alt = "#5ad4e6"
           colors.green_alt = "#7bd88f"
@@ -59,7 +59,7 @@ return {
         utils.bg = colors.bg
         utils.fg = colors.fg
 
-        colors.border = colors.blue
+        colors.border = colors.grey_darker
         colors.border_highlight = colors.fg
 
         -- Statusline

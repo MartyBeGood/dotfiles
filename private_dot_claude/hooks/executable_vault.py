@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+# Vault memory hooks: plain Markdown files, no server. Rules for writing live under "Memory" in ~/.claude/CLAUDE.md.
+#   vault.py session-start  (SessionStart) prints the system notes, open tasks and log tail for the repo at cwd.
+#   vault.py stop           (Stop) blocks once per commit made this session that the repo log doesn't mention yet.
+# Stdlib only, so it runs on whatever python3 the machine has. Fails open: any unexpected error prints nothing.
+import json, os, re, subprocess, sys, time
+from pathlib import Path
+
+VAULT = Path(os.environ.get("VAULT_PATH", "~/.local/share/llmvault")).expanduser()
+STATE = Path(os.environ.get("VAULT_HOOK_STATE", "~/.cache/claude-vault-hooks")).expanduser()
+LOG_TAIL = 5
+
+
+def frontmatter(text):
+    m = re.match(r"---\n(.*?)\n---\n?", text, re.S)
+    fields = {}
+    for line in (m.group(1) if m else "").splitlines():
+        k, sep, v = line.partition(":")
+        if sep and not line.startswith((" ", "-")):
+            fields[k.strip()] = v.strip().strip("'\"")
+    return fields
+
+
+def path_list(value):
+    return [Path(p.strip().strip("'\"")).expanduser() for p in value.strip("[]").split(",") if p.strip()]
+
+
+def git(cwd, *args):
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def repo_name(cwd):
+    # The main checkout's name, so worktrees share one log.
+    common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(common).parent.name if common else None
+
+
+def area_notes(cwd, repo):
+    found = []
+    for note in sorted((VAULT / "Areas").glob("*.md")):
+        paths = path_list(frontmatter(note.read_text()).get("path", ""))
+        if note.stem == repo or any(cwd == p or p in cwd.parents for p in paths):
+            found.append(note)
+    return found
+
+
+def open_tasks(stems):
+    links = {f"[[{s}]]" for s in stems}
+    tasks = []
+    for note in sorted((VAULT / "Projects").glob("*.md")):
+        fm = frontmatter(note.read_text())
+        if fm.get("area") in links and fm.get("status") in ("active", "draft"):
+            summary = f": {fm['summary']}" if fm.get("summary") else ""
+            tasks.append(f"- Projects/{note.name} ({fm.get('title', note.stem)}){summary}")
+    return tasks
+
+
+def session_start(data):
+    cwd = Path(data.get("cwd") or os.getcwd()).resolve()
+    if data.get("session_id"):
+        STATE.mkdir(parents=True, exist_ok=True)
+        state = STATE / data["session_id"]
+        if not state.exists():
+            state.write_text(json.dumps({"started": int(time.time()), "nagged": []}))
+
+    repo = repo_name(cwd)
+    out = [f"# Vault: {VAULT} (plain files; rules under Memory in ~/.claude/CLAUDE.md)"]
+    areas = area_notes(cwd, repo)
+    if areas:
+        for note in areas:
+            out.append(f"## System note: Areas/{note.name}\n{note.read_text().strip()}")
+        tasks = open_tasks([n.stem for n in areas])
+        out.append("## Open tasks\n" + ("\n".join(tasks) if tasks else "(none)"))
+    else:
+        stems = ", ".join(n.stem for n in sorted((VAULT / "Areas").glob("*.md")))
+        out.append(f"No system note covers {cwd}. Areas: {stems}")
+    log = VAULT / "Log" / f"{repo}-log.md"
+    if repo and log.exists():
+        entries = [l for l in log.read_text().splitlines() if l.startswith("- [")]
+        out.append(f"## Recent log: Log/{log.name}\n" + "\n".join(entries[-LOG_TAIL:]))
+    return "\n\n".join(out)
+
+
+def stop(data):
+    if data.get("stop_hook_active") or not data.get("session_id"):
+        return None
+    state_file = STATE / data["session_id"]
+    cwd = Path(data.get("cwd") or os.getcwd()).resolve()
+    repo = repo_name(cwd)
+    if not repo or not state_file.exists():
+        return None
+    state = json.loads(state_file.read_text())
+    email = git(cwd, "config", "user.email") or ""
+    shas = (git(cwd, "log", "--branches", f"--author={email}", f"--since=@{state['started']}", "--format=%h") or "").split()
+    log = VAULT / "Log" / f"{repo}-log.md"
+    logged = log.read_text() if log.exists() else ""
+    missing = [s for s in shas if s[:7] not in logged and s not in state["nagged"]]
+    if not missing:
+        return None
+    state["nagged"] += missing
+    state_file.write_text(json.dumps(state))
+    reason = (f"Commits from this session are not in Log/{repo}-log.md: {', '.join(missing)}. "
+              "If the session's work is done, append one log line per the Memory rules in ~/.claude/CLAUDE.md; "
+              "otherwise carry on. This reminder fires once per commit.")
+    return json.dumps({"decision": "block", "reason": reason})
+
+
+def main():
+    try:
+        data = json.loads(sys.stdin.read() or "{}")
+        result = {"session-start": session_start, "stop": stop}[sys.argv[1]](data)
+    except Exception:
+        return
+    if result:
+        print(result)
+
+
+if __name__ == "__main__":
+    main()

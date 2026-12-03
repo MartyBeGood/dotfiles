@@ -1,0 +1,68 @@
+{
+  "agentPushNotifEnabled": true,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "autoMemoryEnabled": false,
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Bash(sqlite3:* DROP*)",
+      "Bash(sqlite3:* DELETE*)"
+    ]
+  },
+  "effortLevel": "high",
+  "fileSuggestion": {
+    "command": "~/.claude/file-suggestion.sh",
+    "type": "command"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "~/.claude/hooks/no-wrapped-comments.py",
+            "type": "command"
+          }
+        ],
+        "matcher": "Edit|Write|MultiEdit"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "python3 ~/.claude/hooks/vault.py session-start",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "startup|resume|clear|compact"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "python3 ~/.claude/hooks/vault.py stop",
+            "timeout": 10,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
+  "mcpServers": {},
+  "model": "opus[1m]",
+  "permissions": {
+    "allow": []
+  },
+  "skillOverrides": {
+    "anthropic-skills:llmwiki-chat-capture": "off",
+    "anthropic-skills:llmwiki-memory-update": "off"
+  },
+  "skipAutoPermissionPrompt": true,
+  "theme": "auto",
+  "tui": "fullscreen"
+}

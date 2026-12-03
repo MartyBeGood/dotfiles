@@ -1,1 +1,5 @@
 README.md
+{{ if not (stat "/projects/dotclaude") }}
+.claude/skills/rails-migrations
+.claude/skills/ruby-style
+{{ end }}

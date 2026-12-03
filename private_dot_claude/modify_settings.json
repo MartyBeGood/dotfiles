@@ -1,0 +1,9 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Everything comes from .settings.json except the plugin keys, which Claude Code owns and which stay as they are in the live file. */ -}}
+{{- $settings := include "private_dot_claude/.settings.json" | fromJson -}}
+{{- $live := dict -}}
+{{- if .chezmoi.stdin }}{{ $live = fromJson .chezmoi.stdin }}{{ end -}}
+{{- range $key := list "enabledPlugins" "extraKnownMarketplaces" "pluginConfigs" -}}
+{{-   if hasKey $live $key }}{{ $_ := set $settings $key (get $live $key) }}{{ end -}}
+{{- end -}}
+{{ toPrettyJson $settings }}

@@ -1,0 +1,6 @@
+# Used by ~/.claude/hooks/no-wrapped-comments.py, which puts hooks/vendor on sys.path.
+[".claude/hooks/vendor"]
+  type = "archive"
+  url = "https://files.pythonhosted.org/packages/py3/p/pygments/pygments-2.21.0-py3-none-any.whl"
+  format = "zip"
+  include = ["pygments", "pygments/**"]

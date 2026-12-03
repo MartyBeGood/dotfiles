@@ -5,10 +5,10 @@ Scale the process to the task: a one-line fix needs no plan, a migration does.
 
 ## Memory
 
-The vault (`~/projects/barsoom/llmvault`, an Obsidian folder of Markdown files) is your memory across projects. Read, search and write it with your normal file tools. `~/.claude/hooks/vault.py` prints the relevant notes at session start and reminds you about unlogged commits at stop.
+The vault (`~/.local/share/llmvault`, an Obsidian folder of Markdown files) is your memory across projects. Read, search and write it with your normal file tools. `~/.claude/hooks/vault.py` prints the relevant notes at session start and reminds you about unlogged commits at stop.
 
-- Before your first answer in a session, use the context the session-start hook printed, and read @~/projects/barsoom/llmvault/Resources/working-preferences.md. Open other notes only when the task touches them.
-- Search before claiming current state: `rg -i <term> ~/projects/barsoom/llmvault --glob '!Archive/**'` (search `Archive/` only when asked about history). A note is a lead, the code is the truth: when the code disproves a note, correct the note in the same pass.
+- Before your first answer in a session, use the context the session-start hook printed, and read @~/.local/share/llmvault/Resources/working-preferences.md. Open other notes only when the task touches them.
+- Search before claiming current state: `rg -i <term> ~/.local/share/llmvault --glob '!Archive/**'` (search `Archive/` only when asked about history). A note is a lead, the code is the truth: when the code disproves a note, correct the note in the same pass.
 - When a durable fact, decision, or preference comes up, write it to the vault without asking. These writes are allowed from any repo, as the one exception to "changing files outside the repo" below.
 - Folders: `Areas/` one living note per system (`kind: system`, current state only, `path:` lists the repos it covers); `Resources/` gotchas, how-tos, decisions, references (`kind: trap|howto|decision|reference`); `Projects/` open work and backlog (`kind: task`); `Log/<repo>-log.md` append-only, one line per session; `Archive/` finished or superseded notes.
 - Frontmatter on every note: `title`, `date`, `updated` (bump on every edit), `tags`, `status` (`draft|active|backlog|complete|superseded`); plus `kind`, and `area: '[[<area-stem>]]'` in Projects, Resources and Log; optional `summary`, `priority` (`urgent|high|medium|low`, backlog only), `superseded_by`, `source`. Rewrite stale lines rather than appending duplicates.

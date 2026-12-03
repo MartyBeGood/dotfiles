@@ -2,6 +2,7 @@
 # Vault memory hooks: plain Markdown files, no server. Rules for writing live under "Memory" in ~/.claude/CLAUDE.md.
 #   vault.py session-start  (SessionStart) prints the system notes, open tasks and log tail for the repo at cwd.
 #   vault.py stop           (Stop) blocks once per commit made this session that the repo log doesn't mention yet.
+#   vault.py check-area     (PostToolUse on Write/Edit) warns when an edited Area note is oversized or carries history.
 # Stdlib only, so it runs on whatever python3 the machine has. Fails open: any unexpected error prints nothing.
 import json, os, re, subprocess, sys, time
 from pathlib import Path
@@ -9,6 +10,23 @@ from pathlib import Path
 VAULT = Path(os.environ.get("VAULT_PATH", "~/.local/share/llmvault")).expanduser()
 STATE = Path(os.environ.get("VAULT_HOOK_STATE", "~/.cache/claude-vault-hooks")).expanduser()
 LOG_TAIL = 5
+AREA_NOTE_LIMIT = 6000  # bytes; Area notes are injected whole, so they must stay current-state only
+# History markers: a dated heading, or an inline "(conversation 2026-10-26)" / "(decided ...)" provenance note.
+HISTORY = re.compile(r"^#+ .*\b20\d\d-\d\d.*$|\((?:conversation|decided)\b[^)]*\b20\d\d-\d\d[^)]*\)", re.M)
+
+
+def area_problems(note, text):
+    problems = []
+    size = len(text.encode())
+    if size > AREA_NOTE_LIMIT:
+        problems.append(f"Areas/{note.name} is {size} bytes (limit {AREA_NOTE_LIMIT}).")
+    markers = HISTORY.findall(text)
+    if markers:
+        problems.append(f"Areas/{note.name} carries history: " + "; ".join(markers))
+    if not problems:
+        return None
+    return ("Warning: " + " ".join(problems) + " Area notes hold current state only: rewrite the affected lines, "
+            "put what happened in the Log line, why in a Resources/ decision note, provenance in `source:`.")
 
 
 def frontmatter(text):
@@ -69,7 +87,11 @@ def session_start(data):
     areas = area_notes(cwd, repo)
     if areas:
         for note in areas:
-            out.append(f"## System note: Areas/{note.name}\n{note.read_text().strip()}")
+            text = note.read_text().strip()
+            out.append(f"## System note: Areas/{note.name}\n{text}")
+            warning = area_problems(note, text)
+            if warning:
+                out.append(warning)
         tasks = open_tasks([n.stem for n in areas])
         out.append("## Open tasks\n" + ("\n".join(tasks) if tasks else "(none)"))
     else:
@@ -106,10 +128,21 @@ def stop(data):
     return json.dumps({"decision": "block", "reason": reason})
 
 
+def check_area(data):
+    # Resolve both sides: the vault is reached through a symlink, and file_path may use either spelling.
+    note = Path(data.get("tool_input", {}).get("file_path", "")).expanduser().resolve()
+    if note.suffix != ".md" or note.parent != (VAULT / "Areas").resolve() or not note.exists():
+        return None
+    warning = area_problems(note, note.read_text().strip())
+    if not warning:
+        return None
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": warning}})
+
+
 def main():
     try:
         data = json.loads(sys.stdin.read() or "{}")
-        result = {"session-start": session_start, "stop": stop}[sys.argv[1]](data)
+        result = {"session-start": session_start, "stop": stop, "check-area": check_area}[sys.argv[1]](data)
     except Exception:
         return
     if result:

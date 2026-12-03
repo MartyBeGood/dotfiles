@@ -46,6 +46,31 @@ class VaultHooks(unittest.TestCase):
         self.assertNotIn("Parked", out)
         self.assertIn("old entry", out)
 
+    def test_session_start_flags_oversized_area_note(self):
+        self.assertNotIn("Warning:", self.run_hook("session-start", self.repo))
+        note(self.vault / "Areas/shop-app.md", {"title": "Shop", "status": "active", "path": f"[{self.repo}]"}, "x" * 6000)
+        out = self.run_hook("session-start", self.repo)
+        self.assertIn("Warning: Areas/shop-app.md is", out)
+
+    def check_area(self, path):
+        out = self.run_hook("check-area", self.repo, tool_name="Edit", tool_input={"file_path": str(path)})
+        return json.loads(out)["hookSpecificOutput"]["additionalContext"] if out else ""
+
+    def test_check_area_passes_clean_area_note(self):
+        self.assertEqual(self.check_area(self.vault / "Areas/shop-app.md"), "")
+
+    def test_check_area_flags_history_in_area_note(self):
+        body = "## Setup (conversation 2026-10-26)\n\nRuns on X (decided 2026-11-02).\n" + "x" * 6000
+        note(self.vault / "Areas/shop-app.md", {"title": "Shop", "status": "active"}, body)
+        warning = self.check_area(self.vault / "Areas/shop-app.md")
+        self.assertIn("bytes (limit 6000)", warning)
+        self.assertIn("## Setup (conversation 2026-10-26)", warning)
+        self.assertIn("(decided 2026-11-02)", warning)
+
+    def test_check_area_ignores_notes_outside_areas(self):
+        note(self.vault / "Resources/r.md", {"title": "R"}, "## Old (conversation 2026-10-26)\n")
+        self.assertEqual(self.check_area(self.vault / "Resources/r.md"), "")
+
     def test_session_start_outside_any_area_lists_areas(self):
         out = self.run_hook("session-start", self.repo.parent)
         self.assertIn("No system note covers", out)

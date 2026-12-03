@@ -4,9 +4,6 @@ ruby.compile = false
 env_shell_expand = true
 python.uv_venv_auto = "source"
 
-[bootstrap.services.mise-history]
-builtin = "history-watch"
-
 [dotfiles]
 "~/.Brewfile" = { mode = "track" }
 "~/.aliases" = { mode = "track" }

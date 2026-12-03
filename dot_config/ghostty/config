@@ -1,12 +1,11 @@
 # Ghostty config. Keep a comment on the first line for nvim ft detection
 
-theme = dark:token-dark,light:token-light
+theme = dark:Midnight In Mojave,light:Tomorrow
 
-font-family = "CommitMono"
-font-feature = liga,clig,ss02,ss03,ss04,ss05,cv06,cv08
-adjust-cell-height = 35%
+font-family = "Inconsolata EX"
+font-size = 13
+adjust-cell-height = 50%
 adjust-cell-width = -1
-font-size = 14
 
 shell-integration-features = no-cursor,ssh-terminfo
 cursor-style = block
@@ -19,4 +18,4 @@ window-decoration = server
 window-theme = system
 macos-option-as-alt = left
 macos-titlebar-proxy-icon = hidden
-macos-titlebar-style = transparent
+macos-titlebar-style = native

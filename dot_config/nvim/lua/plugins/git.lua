@@ -20,11 +20,15 @@ return {
   {
     "tpope/vim-fugitive",
     config = function()
-      -- Bare :G opens status full-width in a split instead of fugitive's default; any args/range/count fall through to fugitive's own :G definition.
+      -- Bare :G opens status full-width in a split instead of fugitive's default; already in a fugitive buffer, reload it in place instead. Any args/range/count fall through to fugitive's own :G definition.
       vim.cmd([[
         command! -bang -nargs=? -range=-1 -complete=customlist,fugitive#Complete G
           \ if empty(<q-args>) && <count> == -1 && !<bang>0 |
-          \   exe '<mods> split' | exe '0Git' |
+          \   if expand('%') =~# '^fugitive://' |
+          \     edit |
+          \   else |
+          \     exe '<mods> split' | exe '0Git' |
+          \   endif |
           \ else |
           \   exe fugitive#Command(<line1>, <count>, +"<range>", <bang>0, "<mods>", <q-args>) |
           \ endif

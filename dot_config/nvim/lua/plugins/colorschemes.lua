@@ -5,18 +5,7 @@ return {
   -- "marko-cerovac/material.nvim", -- Material theme. Toggling doesn't work right.
   -- "EdenEast/nightfox.nvim", -- Collection of nice-looking themes, but doesn't support background toggling.
   -- "projekt0n/github-nvim-theme", -- GitHub theme. Light mode is a bit harsh, dark mode is nice.
-  {
-    "mofiqul/vscode.nvim",
-    config = function()
-      require("vscode").setup({
-        italic_comments = true,
-        underline_links = true,
-        group_overrides = {
-          NeoTreeDimText = { fg = require("vscode.colors").get_colors().vscCursorDark, bg = "NONE" },
-        },
-      })
-    end,
-  },
+  -- "navarasu/onedark.nvim", -- Doesn't toggle
   {
     "polirritmico/monokai-nightasty.nvim", -- Monokai with a neutral grey background.
     opts = {
@@ -109,16 +98,32 @@ return {
       end,
     },
   },
-  {
-    "oskarnurm/koda.nvim",
-    opts = {},
-  },
+  {},
   {
     "MartyBeGood/lorem-gypsum.nvim",
     opts = {},
     dev = false,
   },
   {
+    "nvim-mini/mini.hues", -- used by colors/plaster.lua
+    lazy = true,
+  },
+  {
+    "dchinmay2/alabaster.nvim",
+    opts = {},
+  },
+  {
     "ThorstenRhau/token",
+    opts = {
+      transparent = true,
+    },
+  },
+  {
+    "wtfox/jellybeans.nvim",
+    opts = {},
+  },
+  {
+    "Mofiqul/vscode.nvim",
+    opts = {},
   },
 }

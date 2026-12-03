@@ -3,7 +3,7 @@
 // `theme_light "token-light"` in ~/.config/zellij/config.kdl
 
 themes {
-    token-light {
+    claudish-light {
         text_unselected {
             base 42 41 32
             background 250 249 245

@@ -1,0 +1,331 @@
+{
+  "$schema" : "https:\/\/schema.linearmouse.app\/0.12.0",
+  "schemes" : [
+    {
+      "buttons" : {
+        "mappings" : [
+
+        ],
+        "universalBackForward" : true
+      },
+      "if" : {
+        "device" : {
+          "category" : "mouse"
+        }
+      },
+      "pointer" : {
+        "disableAcceleration" : true
+      },
+      "scrolling" : {
+        "acceleration" : 1,
+        "distance" : "auto",
+        "modifiers" : {
+          "vertical" : {
+            "command" : {
+              "type" : "auto"
+            }
+          }
+        },
+        "reverse" : true,
+        "smoothed" : {
+          "acceleration" : 0.88,
+          "bouncing" : false,
+          "enabled" : true,
+          "inertia" : 0,
+          "preset" : "smooth",
+          "response" : 1.57,
+          "speed" : 1
+        },
+        "speed" : 0
+      }
+    },
+    {
+      "if" : {
+        "app" : "com.mitchellh.ghostty",
+        "device" : {
+          "category" : "mouse"
+        }
+      },
+      "scrolling" : {
+        "acceleration" : 1,
+        "distance" : {
+          "horizontal" : 0,
+          "vertical" : 1
+        },
+        "reverse" : true,
+        "smoothed" : {
+          "enabled" : false
+        },
+        "speed" : 0
+      }
+    },
+    {
+      "buttons" : {
+        "gesture" : {
+          "actions" : {
+            "down" : "appExpose",
+            "left" : "missionControl.spaceLeft",
+            "right" : "missionControl.spaceRight",
+            "up" : "missionControl"
+          },
+          "enabled" : false,
+          "threshold" : 50,
+          "trigger" : {
+            "button" : 0,
+            "command" : false,
+            "control" : false,
+            "option" : false,
+            "shift" : false
+          }
+        }
+      },
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0xd038",
+          "productName" : "Keychron 4K Link",
+          "vendorID" : "0x3434"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 0.22,
+        "disableAcceleration" : false,
+        "redirectsToScroll" : false,
+        "speed" : 0.22
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0xd046",
+          "productName" : "Keychron M6 4K",
+          "vendorID" : "0x3434"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 0.22,
+        "disableAcceleration" : false,
+        "speed" : 0.22
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0xd027",
+          "productName" : "Keychron Receiver",
+          "serialNumber" : "3054EEDD56F29645",
+          "vendorID" : "0x3434"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 0.22,
+        "speed" : 0.22
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "trackpad",
+          "productID" : "0x342",
+          "productName" : "Apple Internal Keyboard \/ Trackpad",
+          "serialNumber" : "FM71501034CPDY8A3+EBN",
+          "vendorID" : "0x5ac"
+        }
+      },
+      "pointer" : {
+        "acceleration" : "unset",
+        "disableAcceleration" : false,
+        "redirectsToScroll" : false,
+        "speed" : "unset"
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0x269",
+          "productName" : "Magic Mouse",
+          "serialNumber" : "CC2223508CM1G2CA0",
+          "vendorID" : "0x5ac"
+        }
+      },
+      "pointer" : {
+        "acceleration" : "unset",
+        "disableAcceleration" : false,
+        "redirectsToScroll" : false,
+        "speed" : "unset"
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0x269",
+          "productName" : "Markus' Mouse",
+          "serialNumber" : "BC:D0:74:CF:C9:05",
+          "vendorID" : "0x4c"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 1,
+        "disableAcceleration" : true,
+        "redirectsToScroll" : false,
+        "speed" : "unset"
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0x761",
+          "productName" : "Keychron B6 Pro",
+          "serialNumber" : "SN20240131dcb98fdb",
+          "vendorID" : "0x3434"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 0.22
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0xc548",
+          "productName" : "USB Receiver",
+          "vendorID" : "0x46d"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 0.22,
+        "speed" : 0.22
+      }
+    },
+    {
+      "buttons" : {
+        "mappings" : [
+
+        ],
+        "universalBackForward" : true
+      },
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0xd028",
+          "productName" : "Keychron Ultra-Link 8K",
+          "vendorID" : "0x3434"
+        }
+      },
+      "pointer" : {
+        "disableAcceleration" : true
+      },
+      "scrolling" : {
+        "acceleration" : 1,
+        "distance" : "auto",
+        "modifiers" : {
+          "vertical" : {
+            "command" : {
+              "type" : "auto"
+            }
+          }
+        },
+        "reverse" : true,
+        "smoothed" : {
+          "acceleration" : 0.88,
+          "bouncing" : false,
+          "enabled" : true,
+          "inertia" : 0,
+          "preset" : "smooth",
+          "response" : 1.57,
+          "speed" : 1
+        },
+        "speed" : 0
+      }
+    },
+    {
+      "if" : {
+        "app" : "com.mitchellh.ghostty",
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0xd028",
+          "productName" : "Keychron Ultra-Link 8K",
+          "vendorID" : "0x3434"
+        }
+      },
+      "scrolling" : {
+        "acceleration" : 1,
+        "distance" : {
+          "horizontal" : 0,
+          "vertical" : 1
+        },
+        "reverse" : true,
+        "smoothed" : {
+          "enabled" : false
+        },
+        "speed" : 0
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0xd049",
+          "productName" : "Keychron M6 8K",
+          "serialNumber" : "1234567890",
+          "vendorID" : "0x3434"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 1,
+        "disableAcceleration" : true,
+        "speed" : 0.22
+      },
+      "scrolling" : {
+        "acceleration" : 1,
+        "distance" : "auto",
+        "reverse" : true,
+        "smoothed" : {
+          "acceleration" : 0.9399999999999997952,
+          "bouncing" : false,
+          "enabled" : true,
+          "inertia" : 0.42,
+          "preset" : "easeOut",
+          "response" : 0.88,
+          "speed" : 1.02
+        },
+        "speed" : 0
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0xc652",
+          "productName" : "3Dconnexion Universal Receiver",
+          "vendorID" : "0x256f"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 38.9977,
+        "disableAcceleration" : true,
+        "redirectsToScroll" : true,
+        "speed" : 0.7025
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0xd049",
+          "productName" : "Keychron M6 8K",
+          "vendorID" : "0x3434"
+        }
+      },
+      "pointer" : {
+        "disableAcceleration" : true
+      }
+    }
+  ]
+}

@@ -71,6 +71,7 @@ const openInChromeHosts = [
   "auctionet.slack.com/*",
   "github.com/barsoom/*",
   "auctionet.devbox/*",
+  "auctionet.com/*",
   "*.auctionet.com/*",
   "*.auctionet.dev/*",
   "*.tuple.app/*",
@@ -78,6 +79,7 @@ const openInChromeHosts = [
   "meet.google.com/*",
   "app.notion.com/p/*",
   "www.notion.so/*",
+  "figma.com/*",
   (url) => url.host === "www.figma.com",
 ];
 
@@ -89,7 +91,7 @@ const openInChromeMatchers = [
 const openInChrome = openInChromeMatchers.map(matcher =>({ ...matcher, browser: "Google Chrome" }))
 
 export default {
-  defaultBrowser: "Vivaldi",
+  defaultBrowser: "Firefox",
   rewrite: [rewriteSlack(slackSubdomainMapping)],
   handlers: [
     ...openInChrome,

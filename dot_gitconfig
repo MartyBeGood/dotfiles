@@ -1,6 +1,3 @@
-[user]
-	name = {{ .name }}
-	email = {{ .email }}
 [alias]
 	st = status -sb
 
@@ -26,30 +23,5 @@
 [diff]
 	noprefix = true
 
-[core]
-{{- if eq .chezmoi.hostname "devbox" }}
-	hooksPath = /devbox/support/default_githooks
-{{- end }}
-{{ if eq .chezmoi.os "linux" }}
-{{   if (.chezmoi.kernel.osrelease | lower | contains "microsoft") }}
-  # Use the windows OpenSSH agent
-  sshcommand = "ssh.exe"
-{{   end }}
-{{ end }}
-
-{{- if lookPath "delta" }}
-	pager = delta --diff-so-fancy
-
-[interactive]
-	diffFilter = delta --color-only
-
-[delta]
-	navigate = true
-	line-numbers = true
-
-[diff]
-	colorMoved = default
-{{- end }}
-
-
-
+[include]
+  path = ~/.gitconfig.local

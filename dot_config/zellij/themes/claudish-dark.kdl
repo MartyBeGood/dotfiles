@@ -3,7 +3,7 @@
 // `theme_dark "token-dark"` in ~/.config/zellij/config.kdl
 
 themes {
-    token-dark {
+    claudish-dark {
         text_unselected {
             base 232 228 220
             background 38 38 36

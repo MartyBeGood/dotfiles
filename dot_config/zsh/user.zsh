@@ -1,3 +1,6 @@
+# user binaries
+typeset -gaU path=(~/.local/bin $path)
+
 # fzf
 if [ -f ~/.fzf.zsh ]; then
   source ~/.fzf.zsh
@@ -11,6 +14,9 @@ fi
 
 # Put custom completions here
 typeset -gaU fpath=($fpath ~/.local/share/zsh/completions)
+if type brew &>/dev/null; then
+  eval "$(/opt/homebrew/bin/brew shellenv zsh)"
+fi
 autoload -Uz compinit && compinit
 
 function kop() {
@@ -33,6 +39,9 @@ elif type vi &> /dev/null; then
   export EDITOR='vi'
 fi
 
+# emacs keys by default
+bindkey -e
+
 if type starship &>/dev/null
 then
   eval "$(starship init zsh)"
@@ -45,13 +54,19 @@ fi
 if [ -f ~/.local/bin/mise ]; then
   eval "$(~/.local/bin/mise activate zsh)"
 else
-  if [ command -v 'mise' &> /dev/null ]; then
+  if command -v mise &>/dev/null; then
     eval "$(mise activate zsh)"
   else
     echo "mise not available. chezmoi setup might be borked."
   fi
 fi
 
-if [ command -v 'usage' &> /dev/null ]; then
+# mise completion registers via compdef, needs compinit first
+if command -v mise &>/dev/null; then
+  (( $+functions[compdef] )) || { autoload -Uz compinit; compinit; }
+  eval "$(mise completion zsh)"
+fi
+
+if command -v usage &>/dev/null; then
   source <(usage g completion-init zsh)
 fi

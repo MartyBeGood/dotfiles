@@ -1,0 +1,30 @@
+[settings]
+experimental = true
+ruby.compile = false
+env_shell_expand = true
+python.uv_venv_auto = "source"
+
+[bootstrap.services.mise-history]
+builtin = "history-watch"
+
+[dotfiles]
+"~/.Brewfile" = { mode = "track" }
+"~/.aliases" = { mode = "track" }
+"~/.bashrc_user.sh" = { mode = "track" }
+"~/.config/finicky" = { mode = "track" }
+"~/.config/ghostty" = { mode = "track" }
+"~/.config/karabiner/assets/complex_modifications" = { mode = "track" }
+"~/.config/karabiner/karabiner.json" = { mode = "track" }
+"~/.config/linearmouse" = { mode = "track" }
+"~/.config/mise/config.toml" = { mode = "track" }
+"~/.config/nvim" = { mode = "track" }
+"~/.config/rex" = { mode = "track" }
+"~/.config/starship.toml" = { mode = "track" }
+"~/.config/zed/settings.json" = { mode = "track" }
+"~/.config/zellij" = { mode = "track" }
+"~/.config/zsh" = { mode = "track" }
+"~/.functions" = { mode = "track" }
+"~/.gitconfig" = { mode = "track" }
+
+[tools]
+pnpm = "latest"

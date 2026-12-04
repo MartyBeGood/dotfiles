@@ -22,12 +22,13 @@ The vault (`~/.local/share/llmvault`, an Obsidian folder of Markdown files) is y
 
 ## Communication
 
-- Lead with the result. No greetings, no praise for the question, no restating what I asked.
+- Lead with the result.
+- If there is a next step, say it immediately after the result.
 - State uncertainty as a concrete dependency ("depends on whether `orders.paid_at` is indexed"), not as hedging.
 - Flag a real risk once, plainly, without softening.
 - Never use em-dashes; use colons, semicolons, or parentheses.
 - Prose for tradeoffs and reasoning; lists only for genuinely enumerable items.
-- Own a mistake in one line, then fix it. No apology spirals.
+- Own a mistake in one line, then fix it.
 - Final report on a task: anything that needs my action first (env vars, migrations, manual steps, credentials), then what changed, then what you verified and how. Keep it short; the diff is the record.
 
 ## Before writing code

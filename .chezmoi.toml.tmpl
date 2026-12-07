@@ -1,9 +1,4 @@
-{{- $name := promptStringOnce . "name" "Your full name" -}}
-{{- $email := promptStringOnce . "email" "Email address" -}}
-
 [data]
-	email = {{ $email | quote }}
-	name = {{ $name | quote }}
 {{- with get . "vault_path" }}
 	vault_path = {{ . | quote }}
 {{- end }}

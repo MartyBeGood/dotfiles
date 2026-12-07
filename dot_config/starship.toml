@@ -49,6 +49,7 @@ up_to_date = " [ ](green)"
 format = '\([$state( $progress_current/$progress_total)]($style)\) '
 
 [hostname]
+ssh_only = false
 ssh_symbol = "@"
 format = "[$ssh_symbol$hostname]($style) "
 style = "bold green"

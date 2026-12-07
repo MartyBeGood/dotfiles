@@ -7,7 +7,7 @@ python.uv_venv_auto = "source"
 [dotfiles]
 "~/.Brewfile" = { mode = "track" }
 "~/.aliases" = { mode = "track" }
-"~/.bashrc_user.sh" = { mode = "track" }
+"~/.config/bash/user.sh" = { mode = "track" }
 "~/.config/finicky" = { mode = "track" }
 "~/.config/ghostty" = { mode = "track" }
 "~/.config/karabiner/assets/complex_modifications" = { mode = "track" }

@@ -9,6 +9,6 @@
 1. Run `chezmoi apply`. It will not overwrite existing files without asking you
 1. In your shell's init file, source the appropriate customization:
     - If you use zsh, source `~/.config/zsh/user.zsh`
-    - If you use bash, source `~/.bashrc_user.sh`
+    - If you use bash, source `~/.config/bash/user.sh`
     - Note that I use zsh, so the bash files receive a bit less love. I do my best to keep the functionality the same though.
 

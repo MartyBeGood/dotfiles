@@ -70,3 +70,7 @@ fi
 if command -v usage &>/dev/null; then
   source <(usage g completion-init zsh)
 fi
+
+# machine- or layer-specific additions
+for conf in ~/.config/zsh/conf.d/*.zsh(N); do source "$conf"; done
+unset conf

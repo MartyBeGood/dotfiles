@@ -42,3 +42,7 @@ fi
 if [ -x "$(command -v zoxide)" ]; then
   eval "$(zoxide init bash)"
 fi
+
+# machine- or layer-specific additions
+for conf in ~/.config/bash/conf.d/*.sh; do [ -f "$conf" ] && source "$conf"; done
+unset conf

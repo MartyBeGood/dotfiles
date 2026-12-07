@@ -2,3 +2,32 @@ function zn { if [ "$1" ]; then zellij --session "$1"; else zellij --session "$(
 function za { if [ "$1" ]; then zellij attach "$1"; else zellij attach; fi }
 function tn { if [ "$1" ]; then tmux new-session -A -s "$1"; else tmux new-session -A -s "$(basename "$PWD" | tr . _)"; fi }
 function ta { if [ "$1" ]; then tmux attach -t "$1"; else tmux attach; fi }
+
+# dots: chezmoi across the base layer plus every ~/.config/chezmoi-<name>/chezmoi.toml layer.
+# Plain `chezmoi` still only touches the base layer.
+_cz() { if [ -n "$1" ]; then command chezmoi --config "$1" "${@:2}"; else command chezmoi "${@:2}"; fi; }
+dots() {
+  [ -n "$ZSH_VERSION" ] && setopt local_options null_glob
+  local cfgs=("") c n dup
+  for c in ~/.config/chezmoi-*/chezmoi.toml; do [ -f "$c" ] && cfgs+=("$c"); done
+  case "$1" in
+    apply|update|status|diff|verify)
+      for c in "${cfgs[@]}"; do
+        n=${c%/chezmoi.toml}; n=${n##*/chezmoi-}
+        echo "== ${n:-base}" >&2
+        _cz "$c" "$@" || return
+      done
+      if [ "$1" = apply ] || [ "$1" = update ]; then
+        dup=$(for c in "${cfgs[@]}"; do _cz "$c" managed -i files,symlinks | sort -u; done | sort | uniq -d)
+        if [ -n "$dup" ]; then printf 'dots: managed by more than one layer:\n%s\n' "$dup" >&2; return 1; fi
+      fi
+      ;;
+    edit|re-add|forget|cat|source-path)
+      for c in "${cfgs[@]}"; do
+        if _cz "$c" source-path "${@: -1}" >/dev/null 2>&1; then _cz "$c" "$@"; return; fi
+      done
+      command chezmoi "$@"
+      ;;
+    *) command chezmoi "$@" ;;
+  esac
+}

@@ -1,8 +1,9 @@
 {{- $name := promptStringOnce . "name" "Your full name" -}}
 {{- $email := promptStringOnce . "email" "Email address" -}}
-{{- $vault := promptStringOnce . "vault_path" "Path to the llmvault Obsidian vault" "~/projects/barsoom/llmvault" -}}
 
 [data]
 	email = {{ $email | quote }}
 	name = {{ $name | quote }}
-	vault_path = {{ $vault | quote }}
+{{- with get . "vault_path" }}
+	vault_path = {{ . | quote }}
+{{- end }}

@@ -21,7 +21,7 @@ python.uv_venv_auto = "source"
 "~/.config/zellij" = { mode = "track" }
 "~/.config/zsh" = { mode = "track" }
 "~/.functions" = { mode = "track" }
-"~/.gitconfig" = { mode = "track" }
+"~/.config/git/config" = { mode = "track" }
 
 [tools]
 pnpm = "latest"

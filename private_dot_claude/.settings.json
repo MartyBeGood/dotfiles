@@ -46,7 +46,7 @@
         "hooks": [
           {
             "command": "python3 ~/.claude/hooks/vault.py session-start",
-            "timeout": 10,
+            "timeout": 20,
             "type": "command"
           }
         ],
@@ -58,7 +58,7 @@
         "hooks": [
           {
             "command": "python3 ~/.claude/hooks/vault.py stop",
-            "timeout": 10,
+            "timeout": 30,
             "type": "command"
           }
         ]

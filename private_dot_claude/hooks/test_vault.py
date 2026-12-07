@@ -6,6 +6,15 @@ from pathlib import Path
 HOOK = Path(__file__).with_name("vault.py")
 
 
+def git_in(cwd, *args):
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def identify(clone):
+    git_in(clone, "config", "user.email", "me@example.com")
+    git_in(clone, "config", "user.name", "Me")
+
+
 def note(path, fields, body=""):
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = "\n".join(f"{k}: {v}" for k, v in fields.items())
@@ -14,7 +23,7 @@ def note(path, fields, body=""):
 
 class VaultHooks(unittest.TestCase):
     def setUp(self):
-        tmp = Path(tempfile.mkdtemp())
+        self.tmp = tmp = Path(tempfile.mkdtemp())
         self.vault, self.state, self.repo = tmp / "vault", tmp / "state", tmp / "code" / "shop"
         note(self.vault / "Areas/shop-app.md", {"title": "Shop", "status": "active", "path": f"[{self.repo}]"}, "Shop current state.\n")
         note(self.vault / "Areas/other.md", {"title": "Other", "status": "active"})
@@ -34,8 +43,8 @@ class VaultHooks(unittest.TestCase):
         self.git("commit", "-q", "--allow-empty", "-m", "x")
         return self.git("rev-parse", "--short=7", "HEAD")
 
-    def run_hook(self, mode, cwd, **data):
-        env = {**os.environ, "VAULT_PATH": str(self.vault), "VAULT_HOOK_STATE": str(self.state)}
+    def run_hook(self, mode, cwd, vault=None, **data):
+        env = {**os.environ, "VAULT_PATH": str(vault or self.vault), "VAULT_HOOK_STATE": str(self.state)}
         payload = json.dumps({"session_id": "s1", "cwd": str(cwd), **data})
         return subprocess.run([sys.executable, HOOK, mode], input=payload, env=env, capture_output=True, text=True).stdout
 
@@ -98,6 +107,65 @@ class VaultHooks(unittest.TestCase):
         self.run_hook("session-start", self.repo)
         self.commit()
         self.assertEqual(self.run_hook("stop", self.repo, stop_hook_active=True), "")
+
+    def synced_vaults(self):
+        """Turns self.vault into a clone of a bare remote and returns the remote and a second clone."""
+        remote, other = self.tmp / "remote.git", self.tmp / "other"
+        git_in(self.tmp, "init", "-q", "--bare", "-b", "main", str(remote))
+        git_in(self.vault, "init", "-q", "-b", "main")
+        identify(self.vault)
+        (self.vault / ".gitattributes").write_text("Log/*.md merge=union\n")
+        git_in(self.vault, "add", "-A")
+        git_in(self.vault, "commit", "-q", "-m", "import")
+        git_in(self.vault, "remote", "add", "origin", str(remote))
+        git_in(self.vault, "push", "-q", "-u", "origin", "main")
+        git_in(self.tmp, "clone", "-q", str(remote), str(other))
+        identify(other)
+        return remote, other
+
+    def test_stop_commits_and_pushes_vault_changes(self):
+        remote, _ = self.synced_vaults()
+        (self.vault / "Areas/other.md").write_text("changed\n")
+        self.assertEqual(self.run_hook("stop", self.tmp), "")
+        self.assertEqual(git_in(remote, "show", "main:Areas/other.md"), "changed")
+        self.assertEqual(git_in(self.vault, "status", "--porcelain"), "")
+
+    def test_session_start_pulls_vault(self):
+        _, other = self.synced_vaults()
+        (other / "Areas/other.md").write_text("from elsewhere\n")
+        self.run_hook("stop", self.tmp, vault=other)
+        self.run_hook("session-start", self.tmp)
+        self.assertEqual((self.vault / "Areas/other.md").read_text(), "from elsewhere\n")
+
+    def test_concurrent_log_appends_both_land(self):
+        remote, other = self.synced_vaults()
+        for clone, line in ((other, "- [2026-12-07] from other\n"), (self.vault, "- [2026-12-07] from here\n")):
+            with open(clone / "Log/shop-log.md", "a") as f:
+                f.write(line)
+        self.run_hook("stop", self.tmp, vault=other)
+        self.assertEqual(self.run_hook("stop", self.tmp), "")
+        log = git_in(remote, "show", "main:Log/shop-log.md")
+        self.assertIn("from other", log)
+        self.assertIn("from here", log)
+
+    def test_stop_reports_conflict_and_keeps_local_commit(self):
+        _, other = self.synced_vaults()
+        (other / "Areas/other.md").write_text("theirs\n")
+        self.run_hook("stop", self.tmp, vault=other)
+        (self.vault / "Areas/other.md").write_text("ours\n")
+        out = json.loads(self.run_hook("stop", self.tmp))
+        self.assertIn("Vault pull failed", out["systemMessage"])
+        self.assertNotIn("decision", out)
+        self.assertFalse((self.vault / ".git/rebase-merge").exists())
+        self.assertEqual((self.vault / "Areas/other.md").read_text(), "ours\n")
+        self.assertEqual(git_in(self.vault, "rev-list", "--count", "@{u}..HEAD"), "1")
+
+    def test_stop_does_not_nag_about_vault_sync_commits(self):
+        self.synced_vaults()
+        self.run_hook("session-start", self.vault)
+        (self.vault / "Areas/other.md").write_text("changed\n")
+        self.assertEqual(self.run_hook("stop", self.vault), "")
+        self.assertEqual(self.run_hook("stop", self.vault), "")
 
     def test_garbage_input_fails_open(self):
         r = subprocess.run([sys.executable, HOOK, "stop"], input="not json", capture_output=True, text=True)

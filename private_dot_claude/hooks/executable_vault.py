@@ -2,15 +2,17 @@
 # Vault memory hooks: plain Markdown files, no server. Rules for writing live under "Memory" in ~/.claude/CLAUDE.md.
 #   vault.py session-start  (SessionStart) prints the system notes, open tasks and log tail for the repo at cwd.
 #   vault.py stop           (Stop) blocks once per commit made this session that the repo log doesn't mention yet.
+# When the vault is a git checkout, session-start pulls it and stop commits, rebases and pushes it.
 #   vault.py check-area     (PostToolUse on Write/Edit) warns when an edited Area note is oversized or carries history.
 # Stdlib only, so it runs on whatever python3 the machine has. Fails open: any unexpected error prints nothing.
-import json, os, re, subprocess, sys, time
+import json, os, re, socket, subprocess, sys, time
 from pathlib import Path
 
 VAULT = Path(os.environ.get("VAULT_PATH", "~/.local/share/llmvault")).expanduser()
 STATE = Path(os.environ.get("VAULT_HOOK_STATE", "~/.cache/claude-vault-hooks")).expanduser()
 LOG_TAIL = 5
 AREA_NOTE_LIMIT = 6000  # bytes; Area notes are injected whole, so they must stay current-state only
+SYNC_TIMEOUT = 8  # seconds per git call; the hook timeouts in settings.json leave room for pull plus push
 # History markers: a dated heading, or an inline "(conversation 2026-10-26)" / "(decided ...)" provenance note.
 HISTORY = re.compile(r"^#+ .*\b20\d\d-\d\d.*$|\((?:conversation|decided)\b[^)]*\b20\d\d-\d\d[^)]*\)", re.M)
 
@@ -46,6 +48,38 @@ def path_list(value):
 def git(cwd, *args):
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else None
+
+
+def vault_git(*args):
+    r = subprocess.run(["git", "-C", str(VAULT), *args], capture_output=True, text=True, timeout=SYNC_TIMEOUT)
+    return r.returncode == 0, (r.stdout + r.stderr).strip()
+
+
+def sync_vault(push):
+    """Pulls the vault; with push, first commits local changes and afterwards pushes. Returns a warning or None."""
+    if not (VAULT / ".git").exists():
+        return None
+    try:
+        if push:
+            vault_git("add", "-A")
+            if not vault_git("diff", "--cached", "--quiet")[0]:
+                ok, out = vault_git("commit", "-q", "-m", f"Sync from {socket.gethostname()}")
+                if not ok:
+                    return f"Vault commit failed: {out}"
+            ok, ahead = vault_git("rev-list", "--count", "@{u}..HEAD")
+            if ok and ahead == "0":
+                return None
+        ok, out = vault_git("pull", "--rebase", "--autostash", "--quiet")
+        if not ok:
+            vault_git("rebase", "--abort")
+            return f"Vault pull failed; local commits stay unpushed until it is resolved by hand in {VAULT}: {out}"
+        if push:
+            ok, out = vault_git("push", "--quiet")
+            if not ok:
+                return f"Vault push failed: {out}"
+    except subprocess.TimeoutExpired:
+        return "Vault sync timed out; the next stop retries it."
+    return None
 
 
 def repo_name(cwd):
@@ -84,6 +118,9 @@ def session_start(data):
 
     repo = repo_name(cwd)
     out = [f"# Vault: {VAULT} (plain files; rules under Memory in ~/.claude/CLAUDE.md)"]
+    warning = sync_vault(push=False)
+    if warning:
+        out.append(warning)
     areas = area_notes(cwd, repo)
     if areas:
         for note in areas:
@@ -105,12 +142,24 @@ def session_start(data):
 
 
 def stop(data):
+    nag = unlogged_commits(data)
+    warning = sync_vault(push=True)
+    if not warning:
+        return nag
+    result = json.loads(nag) if nag else {}
+    result["systemMessage"] = warning
+    return json.dumps(result)
+
+
+def unlogged_commits(data):
     if data.get("stop_hook_active") or not data.get("session_id"):
         return None
     state_file = STATE / data["session_id"]
     cwd = Path(data.get("cwd") or os.getcwd()).resolve()
     repo = repo_name(cwd)
-    if not repo or not state_file.exists():
+    vault = VAULT.resolve()
+    # The vault's own commits are sync commits, not work to log.
+    if not repo or not state_file.exists() or cwd == vault or vault in cwd.parents:
         return None
     state = json.loads(state_file.read_text())
     email = git(cwd, "config", "user.email") or ""

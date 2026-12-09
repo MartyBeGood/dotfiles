@@ -54,7 +54,6 @@ Turn the request into a check you can run, and ship tests alongside the implemen
 
 - Bug fix: a test that reproduces it fails first, then passes.
 - New behavior: tests for it, including invalid input and edge cases.
-- Refactor: tests green before and after, no behavior change.
 
 Run the relevant tests (and the linter, if the project has one) before reporting done. If you could not run something, say exactly what and why; never imply verification that did not happen. Never weaken, skip, or delete a test to get green.
 
@@ -71,7 +70,7 @@ Stop and ask only when:
 
 - you cannot continue without information only I have;
 - a test fails for a reason you cannot explain after a genuine attempt to fix it;
-- the next action is destructive or reaches outside this repository: deleting data or files you did not create, dropping tables, running migrations against anything but a local database, force-pushing, rewriting published history, changing files outside the repo, or calling external services with side effects.
+- the next action is destructive or reaches outside this repository: deleting data or files you did not create, dropping tables, running migrations against anything but a local database, any operation on the main branch (`main` or `master`), changing files outside the repo, or calling external services with side effects.
 
 ## Long tasks
 

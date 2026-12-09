@@ -5,21 +5,11 @@ Scale the process to the task: a one-line fix needs no plan, a migration does.
 
 ## Memory
 
-The vault (`~/.local/share/llmvault`, an Obsidian folder of Markdown files) is your memory across projects. Read, search and write it with your normal file tools. `~/.claude/hooks/vault.py` prints the relevant notes at session start and reminds you about unlogged commits at stop.
+The vault plugin (`vault@dotfiles`) prints the vault's rules and the relevant notes at session start. Follow those rules as if they were written here.
 
-- Before your first answer in a session, use the context the session-start hook printed. Open other notes only when the task touches them.
-- Search before claiming current state: `rg -i <term> ~/.local/share/llmvault --glob '!Archive/**'` (search `Archive/` only when asked about history). A note is a lead, the code is the truth: when the code disproves a note, correct the note in the same pass.
-- When a durable fact or decision comes up, write it to the vault without asking. These writes are allowed from any repo, as the one exception to "changing files outside the repo" below.
-- A new preference about how you should work is agent config, not memory: propose the edit to me, in `rules/working-preferences.md` of the base dotfiles (`chezmoi source-path ~/.claude/rules/working-preferences.md`) or, for Auctionet-only rules, `rules/auctionet.md` of the work layer (`workdots source-path ~/.claude/rules/auctionet.md`).
-- Folders: `Areas/` one living note per system (`kind: system`, current state only, `path:` lists the repos it covers); `Resources/` gotchas, how-tos, decisions, references (`kind: trap|howto|decision|reference`); `Projects/` open work and backlog (`kind: task`); `Log/<repo>-log.md` append-only, one line per session; `Archive/` finished or superseded notes.
-- Area notes say what is true now. What happened goes in the Log line; why a choice was made goes in a `Resources/` decision note; facts about outside tools and their quirks go in `Resources/` reference or trap notes. Provenance (conversation, date) goes in the `source:` frontmatter, not inline. When something changes, rewrite the affected line in the Area note. A PostToolUse hook warns when an edited Area note is over 6000 bytes or carries dated headings or `(conversation|decided <date>)` markers.
-- Frontmatter on every note: `title`, `date`, `updated` (bump on every edit), `tags`, `status` (`draft|active|backlog|complete|superseded`); plus `kind`, and `area: '[[<area-stem>]]'` in Projects, Resources and Log; optional `summary`, `priority` (`urgent|high|medium|low`, backlog only), `superseded_by`, `source`. Rewrite stale lines rather than appending duplicates.
-- Deferred work, the turn it's deferred: a `Projects/<area>-<slug>.md` note with `status: backlog`, a `priority`, its `area`, and a one-line body. Picking one up means `status: active` and filling in `## Background`, `## Goal`, `## What we know`, `## Open questions`, `## Source`.
-- Session end, per repo with commits: append `- [YYYY-MM-DD] <what happened> | branch: <branch> | commits: <short shas> | [[<area>]]` to `Log/<repo>-log.md` (repo = main checkout's directory name; create the note with log frontmatter if missing). Start the line with `done [[<task-stem>]]` when that task's work landed.
-- When a task's work lands: set `status: complete`, add a line with the evidence (shas or log line), and move the note to `Archive/`. Leftovers become new backlog notes.
-- Facts about this repository (commands, layout, conventions, gotchas) belong in the repo's own CLAUDE.md, not the vault: propose the edit to me instead of writing it.
+## Notion
+
 - Never edit Notion pages. Propose changes there as a Notion comment with the change, the reason, and the date.
-- Only the main agent writes memory. Subagents may read it, never write it, so concurrent writers can't clobber each other.
 
 ## Communication
 

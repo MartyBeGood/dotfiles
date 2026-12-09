@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Run: python3 ~/.claude/hooks/test_vault.py
+# Run: python3 test_vault.py
 import json, os, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 
@@ -54,6 +54,11 @@ class VaultHooks(unittest.TestCase):
         self.assertIn("Projects/shop-open.md (Open thing): Do it", out)
         self.assertNotIn("Parked", out)
         self.assertIn("old entry", out)
+
+    def test_session_start_prints_vault_rules(self):
+        rules = HOOK.with_name("MEMORY.md").read_text().strip()
+        self.assertIn(rules, self.run_hook("session-start", self.repo))
+        self.assertIn(rules, self.run_hook("session-start", self.tmp))
 
     def test_session_start_flags_oversized_area_note(self):
         self.assertNotIn("Warning:", self.run_hook("session-start", self.repo))

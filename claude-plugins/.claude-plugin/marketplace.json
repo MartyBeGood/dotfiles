@@ -1,0 +1,7 @@
+{
+  "name": "dotfiles",
+  "owner": { "name": "MartyBeGood" },
+  "plugins": [
+    { "name": "vault", "source": "./vault", "description": "Vault memory: prints the vault rules and relevant notes at session start, syncs the vault and nags about unlogged commits at stop." }
+  ]
+}

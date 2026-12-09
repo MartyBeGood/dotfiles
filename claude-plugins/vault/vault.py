@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Vault memory hooks: plain Markdown files, no server. Rules for writing live under "Memory" in ~/.claude/CLAUDE.md.
-#   vault.py session-start  (SessionStart) prints the system notes, open tasks and log tail for the repo at cwd.
+# Vault memory hooks: plain Markdown files, no server. The rules for writing the vault live in MEMORY.md next to this file.
+#   vault.py session-start  (SessionStart) prints those rules, then the system notes, open tasks and log tail for the repo at cwd.
 #   vault.py stop           (Stop) blocks once per commit made this session that the repo log doesn't mention yet.
 # When the vault is a git checkout, session-start pulls it and stop commits, rebases and pushes it.
 #   vault.py check-area     (PostToolUse on Write/Edit) warns when an edited Area note is oversized or carries history.
@@ -12,7 +12,8 @@ VAULT = Path(os.environ.get("VAULT_PATH", "~/.local/share/llmvault")).expanduser
 STATE = Path(os.environ.get("VAULT_HOOK_STATE", "~/.cache/claude-vault-hooks")).expanduser()
 LOG_TAIL = 5
 AREA_NOTE_LIMIT = 6000  # bytes; Area notes are injected whole, so they must stay current-state only
-SYNC_TIMEOUT = 8  # seconds per git call; the hook timeouts in settings.json leave room for pull plus push
+SYNC_TIMEOUT = 8  # seconds per git call; the hook timeouts in hooks/hooks.json leave room for pull plus push
+RULES = Path(__file__).with_name("MEMORY.md")
 # History markers: a dated heading, or an inline "(conversation 2026-10-26)" / "(decided ...)" provenance note.
 HISTORY = re.compile(r"^#+ .*\b20\d\d-\d\d.*$|\((?:conversation|decided)\b[^)]*\b20\d\d-\d\d[^)]*\)", re.M)
 
@@ -117,7 +118,7 @@ def session_start(data):
             state.write_text(json.dumps({"started": int(time.time()), "nagged": []}))
 
     repo = repo_name(cwd)
-    out = [f"# Vault: {VAULT} (plain files; rules under Memory in ~/.claude/CLAUDE.md)"]
+    out = [RULES.read_text().strip(), f"# Vault: {VAULT}"]
     warning = sync_vault(push=False)
     if warning:
         out.append(warning)
@@ -172,7 +173,7 @@ def unlogged_commits(data):
     state["nagged"] += missing
     state_file.write_text(json.dumps(state))
     reason = (f"Commits from this session are not in Log/{repo}-log.md: {', '.join(missing)}. "
-              "If the session's work is done, append one log line per the Memory rules in ~/.claude/CLAUDE.md; "
+              "If the session's work is done, append one log line per the vault rules printed at session start; "
               "otherwise carry on. This reminder fires once per commit.")
     return json.dumps({"decision": "block", "reason": reason})
 

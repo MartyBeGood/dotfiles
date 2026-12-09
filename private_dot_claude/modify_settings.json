@@ -1,9 +1,14 @@
-{{- /* chezmoi:modify-template */ -}}
-{{- /* Everything comes from .settings.json except the plugin keys, which Claude Code owns and which stay as they are in the live file. */ -}}
-{{- $settings := include "private_dot_claude/.settings.json" | fromJson -}}
-{{- $live := dict -}}
-{{- if .chezmoi.stdin }}{{ $live = fromJson .chezmoi.stdin }}{{ end -}}
-{{- range $key := list "enabledPlugins" "extraKnownMarketplaces" "pluginConfigs" -}}
-{{-   if hasKey $live $key }}{{ $_ := set $settings $key (get $live $key) }}{{ end -}}
-{{- end -}}
-{{ toPrettyJson $settings }}
+#!/bin/sh
+# chezmoi modify script: keeps the live settings.json and enforces only the keys in .settings.json; everything else (model, theme, plugins, ...) belongs to the machine.
+# Hooks are merged per event: a live hook whose command lives in ~/.claude/hooks/ is chezmoi's and gets replaced by the source's, any other live hook stays.
+set -e
+live=$(cat)
+printf '%s' "${live:-{\}}" | jq --slurpfile src "$CHEZMOI_SOURCE_DIR/private_dot_claude/.settings.json" '
+  def ours: any(.hooks[]?; .command | test("/\\.claude/hooks/"));
+  $src[0] as $s
+  | (.hooks // {}) as $live_hooks
+  | . + ($s | del(.hooks))
+  | .hooks = ([($live_hooks | keys[]), ($s.hooks | keys[])] | unique
+      | map({key: ., value: (($s.hooks[.] // []) + [$live_hooks[.][]? | select(ours | not)])})
+      | map(select(.value | length > 0)) | from_entries)
+'

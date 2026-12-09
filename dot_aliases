@@ -5,5 +5,3 @@ alias ssh='ssh -A'
 alias lazyvim='NVIM_APPNAME=lazyvim nvim'
 alias crc='claude remote-control'
 alias flushdns='sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder'
-# Copy Claude Code's live settings back into chezmoi, minus the plugin keys chezmoi leaves per machine.
-alias claude-settings-readd='jq "del(.enabledPlugins, .extraKnownMarketplaces, .pluginConfigs)" ~/.claude/settings.json > "$(chezmoi source-path)/private_dot_claude/.settings.json"'

@@ -3,3 +3,5 @@ README.md
 .claude/skills/rails-migrations
 .claude/skills/ruby-style
 {{ end }}
+
+claude-plugins

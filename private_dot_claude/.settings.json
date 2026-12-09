@@ -1,5 +1,4 @@
 {
-  "agentPushNotifEnabled": true,
   "attribution": {
     "commit": "",
     "pr": ""
@@ -12,24 +11,7 @@
       "Bash(sqlite3:* DELETE*)"
     ]
   },
-  "effortLevel": "high",
-  "fileSuggestion": {
-    "command": "~/.claude/file-suggestion.sh",
-    "type": "command"
-  },
   "hooks": {
-    "PostToolUse": [
-      {
-        "hooks": [
-          {
-            "command": "python3 ~/.claude/hooks/vault.py check-area",
-            "timeout": 10,
-            "type": "command"
-          }
-        ],
-        "matcher": "Edit|Write|MultiEdit"
-      }
-    ],
     "PreToolUse": [
       {
         "hooks": [
@@ -40,41 +22,7 @@
         ],
         "matcher": "Edit|Write|MultiEdit"
       }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "command": "python3 ~/.claude/hooks/vault.py session-start",
-            "timeout": 20,
-            "type": "command"
-          }
-        ],
-        "matcher": "startup|resume|clear|compact"
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "command": "python3 ~/.claude/hooks/vault.py stop",
-            "timeout": 30,
-            "type": "command"
-          }
-        ]
-      }
     ]
   },
-  "mcpServers": {},
-  "model": "opus[1m]",
-  "permissions": {
-    "allow": []
-  },
-  "skillOverrides": {
-    "anthropic-skills:llmwiki-chat-capture": "off",
-    "anthropic-skills:llmwiki-memory-update": "off"
-  },
-  "skipAutoPermissionPrompt": true,
-  "theme": "auto",
-  "tui": "fullscreen"
+  "skipAutoPermissionPrompt": true
 }

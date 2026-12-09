@@ -1,2 +1,2 @@
-{{- $vault := get . "vault_path" | default "~/projects/barsoom/llmvault" -}}
+{{- $vault := get . "vault_path" | default "~/repos/llmvault" -}}
 {{ if hasPrefix "~/" $vault }}{{ .chezmoi.homeDir }}/{{ trimPrefix "~/" $vault }}{{ else }}{{ $vault }}{{ end }}

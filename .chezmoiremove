@@ -1,4 +1,3 @@
 get_fzf_head_commit.sh
-local/bin/mise
 .claude/hooks/vault.py
 .claude/hooks/test_vault.py

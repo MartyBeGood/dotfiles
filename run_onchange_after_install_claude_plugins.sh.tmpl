@@ -1,7 +1,11 @@
+{{- if lookPath "claude" -}}
 #!/bin/sh
-# Registers claude-plugins/ in this repo as the "dotfiles" marketplace and installs its plugins. Plugins from a directory marketplace run from that folder, so later edits need no reinstall; this only re-runs when the file changes.
+# Install from the local marketplace and refresh cached copies on version changes.
+# Claude runs plugins from a cached copy, so bump the version in plugin.json to ship any plugin change.
+# Vault manifest: {{ include "claude-plugins/vault/.claude-plugin/plugin.json" | sha256sum }}
 set -e
-command -v claude >/dev/null || exit 0
-claude plugin marketplace add "{{ .chezmoi.sourceDir }}/claude-plugins" >/dev/null
-claude plugin install vault@dotfiles >/dev/null
-echo "Claude plugins from the dotfiles marketplace are installed"
+claude plugin marketplace add {{ joinPath .chezmoi.sourceDir "claude-plugins" | quote }} >/dev/null
+claude plugin install --scope user vault@dotfiles >/dev/null
+claude plugin update --scope user vault@dotfiles >/dev/null
+echo "Vault plugin from the dotfiles marketplace is up to date"
+{{- end }}

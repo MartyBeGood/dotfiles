@@ -1,14 +1,14 @@
 #!/bin/sh
 # chezmoi modify script: keeps the live settings.json and enforces only the keys in .settings.json; everything else (model, theme, plugins, ...) belongs to the machine.
-# Hooks are merged per event: a live hook whose command lives in ~/.claude/hooks/ is chezmoi's and gets replaced by the source's, any other live hook stays.
+# Objects (autoMode, attribution, ...) merge by field, so machine-local fields survive. Hooks merge per handler: a live command handler under ~/.claude/hooks/ is chezmoi's and gets replaced by the source's; every other handler stays in its group.
 set -e
 live=$(cat)
 printf '%s' "${live:-{\}}" | jq --slurpfile src "$CHEZMOI_SOURCE_DIR/private_dot_claude/.settings.json" '
-  def ours: any(.hooks[]?; .command | test("/\\.claude/hooks/"));
+  def ours: .type == "command" and (.command // "" | test("/\\.claude/hooks/"));
   $src[0] as $s
   | (.hooks // {}) as $live_hooks
-  | . + ($s | del(.hooks))
+  | . * ($s | del(.hooks))
   | .hooks = ([($live_hooks | keys[]), ($s.hooks | keys[])] | unique
-      | map({key: ., value: (($s.hooks[.] // []) + [$live_hooks[.][]? | select(ours | not)])})
+      | map({key: ., value: (($s.hooks[.] // []) + [$live_hooks[.][]? | .hooks = [.hooks[]? | select(ours | not)] | select(.hooks | length > 0)])})
       | map(select(.value | length > 0)) | from_entries)
 '

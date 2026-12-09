@@ -55,10 +55,15 @@ class VaultHooks(unittest.TestCase):
         self.assertNotIn("Parked", out)
         self.assertIn("old entry", out)
 
-    def test_session_start_prints_vault_rules(self):
+    def test_session_start_prints_vault_rules_and_points_to_writing_guide(self):
         rules = HOOK.with_name("MEMORY.md").read_text().strip()
-        self.assertIn(rules, self.run_hook("session-start", self.repo))
-        self.assertIn(rules, self.run_hook("session-start", self.tmp))
+        guide = HOOK.resolve().with_name("WRITING.md")
+        for cwd in (self.repo, self.tmp):
+            with self.subTest(cwd=cwd):
+                out = self.run_hook("session-start", cwd)
+                self.assertIn(rules, out)
+                self.assertIn(str(guide), out)
+                self.assertNotIn(guide.read_text().strip(), out)
 
     def test_session_start_prints_rules_and_warns_when_state_is_unusable(self):
         self.state.write_text("a file where the state directory should be")

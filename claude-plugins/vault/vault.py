@@ -13,7 +13,7 @@ STATE = Path(os.environ.get("VAULT_HOOK_STATE", "~/.cache/claude-vault-hooks")).
 LOG_TAIL = 5
 AREA_NOTE_LIMIT = 6000  # bytes; Area notes are injected whole, so they must stay current-state only
 SYNC_TIMEOUT = 8  # seconds per git call; the hook timeouts in hooks/hooks.json leave room for pull plus push
-RULES = Path(__file__).with_name("MEMORY.md")
+RULES = Path(__file__).resolve().with_name("MEMORY.md")
 # History markers: a dated heading, or an inline "(conversation 2026-10-26)" / "(decided ...)" provenance note.
 HISTORY = re.compile(r"^#+ .*\b20\d\d-\d\d.*$|\((?:conversation|decided)\b[^)]*\b20\d\d-\d\d[^)]*\)", re.M)
 
@@ -113,6 +113,7 @@ def session_start(data):
     # The rules come first and don't depend on the optional steps below; those report their own failures.
     out = [
         RULES.read_text().strip(),
+        f"Vault writing guide: {RULES.with_name('WRITING.md')}",
         f"# Vault: {VAULT}",
     ]
     try:
@@ -195,7 +196,7 @@ def unlogged_commits(data):
     state["nagged"] += missing
     state_file.write_text(json.dumps(state))
     reason = (f"Commits from this session are not in Log/{repo}-log.md: {', '.join(missing)}. "
-              "If the session's work is done, append one log line per the vault rules printed at session start; "
+              "If the session's work is done, append one log line using the vault writing guide at the path printed at session start; "
               "otherwise carry on. This reminder fires once per commit.")
     return json.dumps({"decision": "block", "reason": reason})
 

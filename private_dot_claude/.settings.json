@@ -12,7 +12,7 @@
     ]
   },
   "hooks": {
-    "PreToolUse": [
+    "PostToolUse": [
       {
         "hooks": [
           {

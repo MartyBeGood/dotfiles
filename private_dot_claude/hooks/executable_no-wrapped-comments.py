@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# PreToolUse hook: deny Edit/Write/MultiEdit that leaves a hard-wrapped comment in the edited region.
-# Pygments finds comments (and docstrings) per language; we lex the whole post-edit file because an Edit fragment can start mid-comment or mid-string.
+# PostToolUse hook: after Edit/Write/MultiEdit, tells Claude about hard-wrapped comments in the edited region. Advisory only: the heuristic has false positives (two separate adjacent comments) and misses (wraps below MIN columns).
+# Pygments finds comments (and docstrings) per language; we lex the whole file because an edited fragment can start mid-comment or mid-string.
 # Wrap = a comment line >= MIN columns that doesn't end a thought, followed by a non-blank, non-list line of the same comment. Fails open on anything unexpected.
 import json, os, re, sys
 
@@ -21,40 +21,18 @@ CODE_SAMPLE = re.compile(MARKER.pattern.replace(")?\\s*", ")\\s{2,}", 1))  # mar
 ENDS_IN_URL = re.compile(r"\S+://\S+$")  # unbreakable, so a legitimately long line
 
 
-def apply_edit(text, spans, old, new, replace_all):
-    # Returns post-edit text plus spans covering all inserted text; spans from earlier edits shift along.
-    if not old:
-        return new, [(0, len(new))]
-    at, pos = [], 0
-    while (i := text.find(old, pos)) != -1:
-        at.append(i)
-        pos = i + len(old)
-        if not replace_all:
-            break
-    if not at:
-        return text, spans  # old_string not found; the tool itself refuses the edit
-    delta = len(new) - len(old)
-    shift = lambda x: x + delta * sum(1 for i in at if i < x)
-    new_spans = [(i + n * delta, i + n * delta + len(new)) for n, i in enumerate(at)]
-    out, pos = [], 0
-    for i in at:
-        out += [text[pos:i], new]
-        pos = i + len(old)
-    out.append(text[pos:])
-    return "".join(out), [(shift(s), shift(e)) for s, e in spans] + new_spans
-
-
-def post_edit(inp):
+def edited(inp):
+    # Returns the file as written plus spans covering the text this tool call wrote.
+    with open(inp.get("file_path", ""), encoding="utf-8") as f:
+        text = f.read()
     if "content" in inp:
-        return inp["content"], [(0, len(inp["content"]))]
-    try:
-        with open(inp.get("file_path", ""), encoding="utf-8") as f:
-            text = f.read()
-    except OSError:
-        text = ""
+        return text, [(0, len(text))]
     spans = []
     for e in inp.get("edits") or [inp]:
-        text, spans = apply_edit(text, spans, e.get("old_string", ""), e.get("new_string", ""), e.get("replace_all", False))
+        new, pos = e.get("new_string", ""), 0
+        while new and (i := text.find(new, pos)) != -1:
+            spans.append((i, i + len(new)))
+            pos = i + len(new)
     return text, spans
 
 
@@ -90,18 +68,19 @@ def wraps(text, spans, mask):
 
 def main():
     inp = json.load(sys.stdin).get("tool_input", {})
-    text, spans = post_edit(inp)
+    text, spans = edited(inp)
     try:
         mask = comment_mask(text, inp.get("file_path", ""))
     except ClassNotFound:
         return
     hits = list(wraps(text, spans, mask))
     if hits:
-        reason = "Hard-wrapped comment(s); join each thought onto one line, any length, then retry:\n" + "\n".join(f"  {h[:100]}" for h in hits[:5])
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}}))
+        note = ("Possibly hard-wrapped comment(s); if a line break splits one thought, join it onto one line, any length. "
+                "Leave deliberate breaks and separate comments as they are:\n" + "\n".join(f"  {h[:100]}" for h in hits[:5]))
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}))
 
 
 try:
     main()
-except Exception as e:  # a broken hook must not block every edit
+except Exception as e:  # a broken hook must not get in the way of edits
     print(f"no-wrapped-comments: {e!r}", file=sys.stderr)

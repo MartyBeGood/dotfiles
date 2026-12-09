@@ -60,6 +60,19 @@ class VaultHooks(unittest.TestCase):
         self.assertIn(rules, self.run_hook("session-start", self.repo))
         self.assertIn(rules, self.run_hook("session-start", self.tmp))
 
+    def test_session_start_prints_rules_and_warns_when_state_is_unusable(self):
+        self.state.write_text("a file where the state directory should be")
+        out = self.run_hook("session-start", self.repo)
+        self.assertIn(HOOK.with_name("MEMORY.md").read_text().strip(), out)
+        self.assertIn("Shop current state.", out)
+        self.assertIn("Warning: commit tracking is off", out)
+
+    def test_session_start_prints_rules_and_warns_when_vault_context_fails(self):
+        (self.vault / "Areas/broken.md").mkdir()
+        out = self.run_hook("session-start", self.repo)
+        self.assertIn(HOOK.with_name("MEMORY.md").read_text().strip(), out)
+        self.assertIn("Warning: vault notes could not be loaded", out)
+
     def test_session_start_flags_oversized_area_note(self):
         self.assertNotIn("Warning:", self.run_hook("session-start", self.repo))
         note(self.vault / "Areas/shop-app.md", {"title": "Shop", "status": "active", "path": f"[{self.repo}]"}, "x" * 6000)

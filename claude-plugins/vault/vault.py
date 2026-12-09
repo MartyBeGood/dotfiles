@@ -4,7 +4,7 @@
 #   vault.py stop           (Stop) blocks once per commit made this session that the repo log doesn't mention yet.
 # When the vault is a git checkout, session-start pulls it and stop commits, rebases and pushes it.
 #   vault.py check-area     (PostToolUse on Write/Edit) warns when an edited Area note is oversized or carries history.
-# Stdlib only, so it runs on whatever python3 the machine has. Fails open: any unexpected error prints nothing.
+# Stdlib only, so it runs on whatever python3 the machine has. Fails open: session-start always prints the rules and turns a failed optional step into a warning; any other unexpected error prints nothing.
 import json, os, re, socket, subprocess, sys, time
 from pathlib import Path
 
@@ -110,18 +110,40 @@ def open_tasks(stems):
 
 
 def session_start(data):
-    cwd = Path(data.get("cwd") or os.getcwd()).resolve()
-    if data.get("session_id"):
-        STATE.mkdir(parents=True, exist_ok=True)
-        state = STATE / data["session_id"]
-        if not state.exists():
-            state.write_text(json.dumps({"started": int(time.time()), "nagged": []}))
-
-    repo = repo_name(cwd)
-    out = [RULES.read_text().strip(), f"# Vault: {VAULT}"]
-    warning = sync_vault(push=False)
+    # The rules come first and don't depend on the optional steps below; those report their own failures.
+    out = [
+        RULES.read_text().strip(),
+        f"# Vault: {VAULT}",
+    ]
+    try:
+        track_session(data)
+    except Exception as e:
+        out.append(f"Warning: commit tracking is off for this session, so Stop won't remind you to log commits: {e!r}")
+    try:
+        warning = sync_vault(push=False)
+    except Exception as e:
+        warning = f"Warning: vault pull failed: {e!r}"
     if warning:
         out.append(warning)
+    try:
+        out += vault_context(Path(data.get("cwd") or os.getcwd()).resolve())
+    except Exception as e:
+        out.append(f"Warning: vault notes could not be loaded; search {VAULT} by hand: {e!r}")
+    return "\n\n".join(out)
+
+
+def track_session(data):
+    if not data.get("session_id"):
+        return
+    STATE.mkdir(parents=True, exist_ok=True)
+    state = STATE / data["session_id"]
+    if not state.exists():
+        state.write_text(json.dumps({"started": int(time.time()), "nagged": []}))
+
+
+def vault_context(cwd):
+    repo = repo_name(cwd)
+    out = []
     areas = area_notes(cwd, repo)
     if areas:
         for note in areas:
@@ -139,7 +161,7 @@ def session_start(data):
     if repo and log.exists():
         entries = [l for l in log.read_text().splitlines() if l.startswith("- [")]
         out.append(f"## Recent log: Log/{log.name}\n" + "\n".join(entries[-LOG_TAIL:]))
-    return "\n\n".join(out)
+    return out
 
 
 def stop(data):

@@ -1,0 +1,14 @@
+# Runs in Rex
+
+Tabs open in the lead's session (`$REX_SESSION`) without taking focus. Save each tab's block id (`.block_ids[0]` from `--json`).
+
+Work run:
+
+- Start: `rex run -s "$REX_SESSION" -c <repos>/<repo> --label <repo>-work --focus=false --json -- claude 'Read and follow the brief in <brief path>.'`
+- Wait for the turn: `rex do -s "$REX_SESSION" ~/.claude/skills/multi-repo-lead/rex-turn.lua block=<block>` as a background command. It prints the status record that ended the turn; `.state` is `done`, `blocked`, or `error`; `timeout` is an hourly check-in while the turn still runs: wait again.
+- Follow up: `rex do -s "$REX_SESSION" ~/.claude/skills/multi-repo-lead/rex-turn.lua block=<block> 'message=Read and follow <path>.'` as a background command. It types the message and waits for that turn. It refuses unless the agent's last turn ended `done`.
+- After I answer a blocked agent, wait again without a message. It returns at once while the agent still reports `blocked`, so read its screen before waiting again.
+
+Read a tab's screen with `rex capture -s "$REX_SESSION" -b <block> --trim | tail -n 100`. Close a tab with `rex block close -s "$REX_SESSION" <block>`.
+
+Rex can't tell when I'm typing in a worker's tab, so a follow-up could mix with my draft. Before sending one, tell me which tab you're about to send to.

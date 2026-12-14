@@ -11,6 +11,7 @@
 
 ## Ruby and tooling
 
+- When recommending tools, prefer scriptable, reproducible, self-hosted options over managed services, and existing tools over custom builds unless I am explicitly scoping a build.
 - Generate Rails migrations with `bin/rails g migration` or use the real current timestamp. Never invent round timestamps such as `20261110120000`.
 - Add gems to the Gemfile and run `bundle install`. Never use `gem install`. Install development runtimes with `mise use -g <tool>`, never Homebrew or `npm install -g`.
 - Never edit `config/credentials.yml.enc`, including via scripted `credentials:edit` or `Rails.application.encrypted(...).write`. Keep specs independent of credentials by stubbing the reader or setting test values in `config/environments/test.rb`. Give me the exact key block to paste.

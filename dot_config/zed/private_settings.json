@@ -7,6 +7,29 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+  "status_bar": {
+    "show_active_file": true,
+    "line_endings_button": true
+  },
+  "git": {
+    "stash_picker": {
+      "date_style": "absolute"
+    },
+    "branch_picker": {
+      "date_style": "absolute"
+    },
+    "blame": {
+      "date_style": "absolute"
+    },
+    "inline_blame": {
+      "date_style": "absolute"
+    },
+    "date_format": "locale"
+  },
+  "preferred_line_length": 120,
+  "show_wrap_guides": true,
+  "soft_wrap_indent": "extra_one",
+  "soft_wrap": "editor_width",
   "agent_buffer_font_size": 13.5,
   "agent_buffer_font_family": "Inconsolata LGC Tight",
   "cli_default_open_behavior": "new_window",
@@ -42,12 +65,19 @@
   },
   "buffer_font_family": "Inconsolata LGC Tight",
   "terminal": {
+    "font_family": "Inconsolata LGC Tight",
     "font_size": 14.0,
     "line_height": "comfortable",
     "font_fallbacks": ["Symbols Nerd Font"]
   },
   "agent_servers": {
+    "codex-acp": {
+      "type": "registry"
+    },
     "claude-acp": {
+      "default_config_options": {
+        "effort": "default"
+      },
       "type": "registry"
     }
   },
@@ -60,7 +90,37 @@
       "projects": [
         {
           "paths": [
+            "/home/markus/projects/barsoom/dboard"
+          ]
+        },
+        {
+          "paths": [
             "/projects/auctionet"
+          ]
+        },
+        {
+          "paths": [
+            "/projects/bookie"
+          ]
+        },
+        {
+          "paths": [
+            "/projects/bookie_client"
+          ]
+        },
+        {
+          "paths": [
+            "/projects/discard-pile"
+          ]
+        },
+        {
+          "paths": [
+            "/projects/lockfile-review"
+          ]
+        },
+        {
+          "paths": [
+            "/projects/sepa_king"
           ]
         }
       ]
@@ -73,4 +133,11 @@
     "light": "One Light",
     "dark": "Lorem Gypsum Dark Modern",
   },
+  "title_bar": {
+    "show_branch_status_icon": true,
+    "show_onboarding_banner": false,
+    "show_user_picture": false,
+    "show_sign_in": false,
+    "show_user_menu": false
+  }
 }

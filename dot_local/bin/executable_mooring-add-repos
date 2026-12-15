@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Adds every Git repository up to two levels below a directory (default: the current one) as a Mooring project.
+# Talks to the running Mooring server, so run it on the host where that server runs.
+set -euo pipefail
+
+root=$(realpath "${1:-.}")
+
+if command -v mooring >/dev/null; then
+  mooring=mooring
+else
+  # SSH-launched hosts have no `mooring` on PATH; use the newest installed server runtime.
+  version=$(ls ~/.local/state/mooring/runtime/versions 2>/dev/null | sort -V | tail -n 1)
+  if [[ -z $version ]]; then
+    echo "No mooring CLI on PATH and no runtime in ~/.local/state/mooring/runtime/versions" >&2
+    exit 1
+  fi
+  mooring=~/.local/state/mooring/runtime/versions/$version/mooring
+fi
+
+failed=0
+while IFS= read -r git_dir; do
+  repo=$(dirname "$git_dir")
+  if output=$("$mooring" project add "$repo" 2>&1); then
+    echo "added   $repo"
+  elif [[ $output == *ProjectAlreadyExistsError* ]]; then
+    echo "exists  $repo"
+  else
+    echo "FAILED  $repo" >&2
+    echo "$output" | head -n 1 >&2
+    failed=1
+  fi
+done < <(find "$root" -mindepth 2 -maxdepth 3 -name .git | sort)
+
+exit "$failed"

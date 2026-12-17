@@ -11,4 +11,4 @@ Keep briefs, follow-ups, schemas, reports, and logs in a run directory in your s
 - Each brief and follow-up ends by telling the agent to write its report as JSON with the requested fields to a report path that is new for that turn, then stop.
 - Where the agent would ask me a question it can't settle itself, it puts the question in its report and stops.
 - A `blocked` turn: tell me what it waits for; I answer in its tab; then wait again. On `error` or exit, read its screen.
-- Create the branch in the checkout before starting the work run.
+- Create the branch, and for a worktree unit set up the worktree, before starting the work run.

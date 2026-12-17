@@ -1,3 +1,4 @@
 get_fzf_head_commit.sh
 .claude/hooks/vault.py
 .claude/hooks/test_vault.py
+.claude/skills/multi-repo-lead

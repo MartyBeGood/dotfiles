@@ -38,10 +38,3 @@ For multi-step work, list only remaining tasks or decisions, with a check for ea
 For a bug fix, show the regression test failing before the fix. For new behavior, write tests that cover it, including invalid inputs and edge cases. Run relevant tests and linting before reporting completion. Report any checks you could not run and why. Never weaken, skip, or delete tests to get green.
 
 Use the project's test framework. In Ruby projects, try `script/test`, then `bin/rspec`, then `bundle exec rspec`. Default to idiomatic Ruby and Rails.
-
-## Superpowers
-
-- The Superpowers 1% skill check applies only to work that changes code. Questions, explanations, lookups, and reviews need no skill check.
-- Skip brainstorming and writing-plans for small, well-specified changes and in repos where Spec Kit owns specs and plans. TDD, debugging, and verification skills still apply. When brainstorming, ask all questions in one batch, never one at a time.
-- Keep Superpowers specs, plans, and anything under `docs/superpowers/` out of commits, including subagent commits.
-- Delegate only genuinely independent work. Subagent-driven development is allowed when executing an approved plan.

@@ -3,7 +3,8 @@
 # Talks to the running Mooring server, so run it on the host where that server runs.
 set -euo pipefail
 
-root=$(realpath "${1:-.}")
+# Keep the logical path: `realpath` would resolve a symlinked root like /projects to its target.
+root=$(cd "${1:-.}" && pwd)
 
 if command -v mooring >/dev/null; then
   mooring=mooring
@@ -29,6 +30,6 @@ while IFS= read -r git_dir; do
     echo "$output" | head -n 1 >&2
     failed=1
   fi
-done < <(find "$root" -mindepth 2 -maxdepth 3 -name .git | sort)
+done < <(find -H "$root" -mindepth 2 -maxdepth 3 -name .git | sort)
 
 exit "$failed"

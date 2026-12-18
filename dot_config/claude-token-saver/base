@@ -1,0 +1,31 @@
+# Connectors that only offer authentication
+claude.ai AccuWeather®
+claude.ai Asana
+claude.ai Atlassian
+claude.ai Box
+claude.ai BrightAnalytics MCP
+claude.ai Canva
+claude.ai Customer.IO
+claude.ai draw.io
+claude.ai Fine art auction archive MCP
+claude.ai Google Sheets
+claude.ai Google Slides
+claude.ai HubSpot
+claude.ai Intercom
+claude.ai Klang AI
+claude.ai Lightdash
+claude.ai monday.com
+claude.ai Upsales
+claude.ai Wix
+
+# Large servers rarely needed in a terminal
+claude-artifacts
+claude.ai Claude Data
+claude.ai Claude Docs
+claude.ai Figma
+claude.ai Gmail
+claude.ai Google Calendar
+claude.ai Google Docs
+claude.ai Google Drive
+claude.ai Grafana
+claude.ai Meetings

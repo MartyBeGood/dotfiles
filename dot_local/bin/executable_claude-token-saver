@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Turns off the MCP servers and claude.ai connectors named in ~/.config/claude-token-saver/*, for every project Claude Code knows and the current project.
+# Config files list one name per line, as `claude mcp list` prints it; `#` starts a comment.
+# Names are added to each project's disabledMcpServers in ~/.claude.json and never removed; turn one back on with /mcp.
+set -euo pipefail
+
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/claude-token-saver"
+state="$HOME/.claude.json"
+
+# awk ends every file with a newline, so a last line without one does not merge with the next file's first line.
+names=$(awk 1 "$config_dir"/* | jq -Rn '[inputs | sub("#.*"; "") | gsub("^\\s+|\\s+$"; "") | select(length > 0)] | unique')
+# Claude Code keys a project by its repository root.
+project=$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)
+
+updated=$(jq --argjson names "$names" --arg project "$project" '
+  .projects[$project] //= {}
+  | .projects |= map_values((.disabledMcpServers // []) as $disabled | .disabledMcpServers = $disabled + ($names - $disabled))
+' "$state")
+tmp=$(mktemp "$state.XXXXXX")
+printf '%s\n' "$updated" >"$tmp"
+mv "$tmp" "$state"

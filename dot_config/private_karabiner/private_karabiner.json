@@ -1,29 +1,10 @@
 {
     "global": { "show_in_menu_bar": false },
-    "machine_specific": { "krbn-1cab0264-27cf-458a-af91-0eb1d5f723a8": { "external_editor_path": "/Applications/Zed.app" } },
     "profiles": [
         {
             "complex_modifications": {
                 "rules": [
-                    {
-                        "description": "Physical left Control -> Hyper (Ctrl+Opt+Cmd)",
-                        "enabled": false,
-                        "manipulators": [
-                            {
-                                "from": {
-                                    "key_code": "left_control",
-                                    "modifiers": { "optional": ["any"] }
-                                },
-                                "to": [
-                                    {
-                                        "key_code": "left_command",
-                                        "modifiers": ["left_control", "left_option"]
-                                    }
-                                ],
-                                "type": "basic"
-                            }
-                        ]
-                    },
+                    { "eval_js": "// Vim-style pane navigation: Cmd-Opt-H/J/K/L sends Cmd-Opt-Left/Down/Up/Right.\n// Only active in specified apps.\nfunction main() {\n  var keys = { h: \"left_arrow\", j: \"down_arrow\", k: \"up_arrow\", l: \"right_arrow\" };\n\n  var conditions = [{\n    type: \"frontmost_application_if\",\n    bundle_identifiers: [\n      \"^com\\\\.superlogical\\\\.rex$\",\n      \"^dev\\\\.herdr\\\\.app$\",\n      \"^com\\\\.mitchellh\\\\.ghostty$\"\n    ]\n  }];\n\n  return {\n    description: \"Cmd-Opt-HJKL to Cmd-Opt-arrows in apps that use Cmd-Opt-Arrows\",\n    manipulators: Object.keys(keys).map(function (key) {\n      return {\n        type: \"basic\",\n        from: { key_code: key, modifiers: { mandatory: [\"command\", \"option\"], optional: [\"caps_lock\"] } },\n        to: [{ key_code: keys[key], modifiers: [\"left_command\", \"left_option\"] }],\n        conditions: conditions\n      };\n    })\n  };\n}\n\nmain();\n" },
                     {
                         "description": "Map Caps -> Esc (when alone), L_Ctrl (when chorded)",
                         "manipulators": [
@@ -43,57 +24,6 @@
                                     }
                                 ],
                                 "to_if_alone": [{ "key_code": "escape" }],
-                                "type": "basic"
-                            }
-                        ]
-                    },
-                    {
-                        "description": "Swap ` and < keys when AltGr-WEur is active",
-                        "manipulators": [
-                            {
-                                "conditions": [
-                                    {
-                                        "input_sources": [{ "input_source_id": "^org\\.unknown\\.keylayout\\.AltGrWEur" }],
-                                        "type": "input_source_if"
-                                    },
-                                    {
-                                        "identifiers": [
-                                            {
-                                                "product_id": 24926,
-                                                "vendor_id": 7504
-                                            }
-                                        ],
-                                        "type": "device_unless"
-                                    }
-                                ],
-                                "from": {
-                                    "key_code": "grave_accent_and_tilde",
-                                    "modifiers": { "optional": ["any"] }
-                                },
-                                "to": [{ "key_code": "non_us_backslash" }],
-                                "type": "basic"
-                            },
-                            {
-                                "conditions": [
-                                    {
-                                        "input_sources": [{ "input_source_id": "^org\\.unknown\\.keylayout\\.AltGrWEur" }],
-                                        "type": "input_source_if"
-                                    },
-                                    {
-                                        "identifiers": [
-                                            {
-                                                "product_id": 24926,
-                                                "vendor_id": 7504
-                                            }
-                                        ],
-                                        "type": "device_unless"
-                                    }
-                                ],
-                                "from": {
-                                    "key_code": "non_us_backslash",
-                                    "modifiers": { "optional": ["any"] }
-                                },
-                                "to": [{ "key_code": "grave_accent_and_tilde" }],
                                 "type": "basic"
                             }
                         ]
@@ -139,6 +69,28 @@
                             "to": [{ "key_code": "non_us_backslash" }]
                         }
                     ]
+                },
+                {
+                    "identifiers": {
+                        "is_keyboard": true,
+                        "product_id": 53288,
+                        "vendor_id": 13364
+                    },
+                    "ignore": true
+                },
+                {
+                    "identifiers": {
+                        "is_keyboard": true,
+                        "is_pointing_device": true,
+                        "product_id": 1889,
+                        "vendor_id": 13364
+                    },
+                    "ignore": false,
+                    "ignore_vendor_events": true
+                },
+                {
+                    "identifiers": { "is_keyboard": true },
+                    "swap_grave_accent_and_non_us_backslash": true
                 }
             ],
             "name": "Default profile",
@@ -149,7 +101,7 @@
                     "to": [{ "key_code": "left_alt" }]
                 }
             ],
-            "virtual_hid_keyboard": { "keyboard_type_v2": "iso" }
+            "virtual_hid_keyboard": { "keyboard_type_v2": "ansi" }
         }
     ]
 }

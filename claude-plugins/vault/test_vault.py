@@ -23,7 +23,7 @@ def note(path, fields, body=""):
 
 class VaultHooks(unittest.TestCase):
     def setUp(self):
-        self.tmp = tmp = Path(tempfile.mkdtemp())
+        self.tmp = tmp = Path(tempfile.mkdtemp()).resolve()  # macOS links /var to /private/var; the hook resolves cwd
         self.vault, self.state, self.repo = tmp / "vault", tmp / "state", tmp / "code" / "shop"
         note(self.vault / "Areas/shop-app.md", {"title": "Shop", "status": "active", "path": f"[{self.repo}]"}, "Shop current state.\n")
         note(self.vault / "Areas/other.md", {"title": "Other", "status": "active"})
@@ -130,6 +130,47 @@ class VaultHooks(unittest.TestCase):
         self.run_hook("session-start", self.repo)
         self.commit()
         self.assertEqual(self.run_hook("stop", self.repo, stop_hook_active=True), "")
+
+    def keep_knowledge_in_repo(self):
+        (self.repo / ".knowledge").mkdir()
+
+    def test_session_start_points_to_repo_knowledge(self):
+        self.keep_knowledge_in_repo()
+        out = self.run_hook("session-start", self.repo / "sub")
+        self.assertIn("This repo keeps its own knowledge", out)
+        self.assertIn("Shop current state.", out)
+        self.assertNotIn("Open tasks", out)
+        self.assertNotIn("old entry", out)
+
+    def test_session_start_points_to_repo_knowledge_without_an_area_note(self):
+        self.keep_knowledge_in_repo()
+        (self.vault / "Areas/shop-app.md").unlink()
+        out = self.run_hook("session-start", self.repo)
+        self.assertIn("This repo keeps its own knowledge", out)
+        self.assertNotIn("No system note covers", out)
+
+    def link_knowledge(self):
+        note(self.tmp / "know/AGENTS.md", {"covers": "[x]"}, "Linked instructions.\n")
+        (self.repo / ".knowledge").symlink_to(self.tmp / "know")
+
+    def test_session_start_prints_linked_instructions(self):
+        self.link_knowledge()
+        self.assertIn("Linked instructions.", self.run_hook("session-start", self.repo / "sub"))
+
+    def test_session_start_ignores_a_link_that_came_with_the_repo(self):
+        self.link_knowledge()
+        self.git("add", ".knowledge")
+        self.assertNotIn("Linked instructions.", self.run_hook("session-start", self.repo))
+
+    def test_session_start_does_not_repeat_instructions_kept_in_the_repo(self):
+        note(self.repo / ".knowledge/AGENTS.md", {}, "In-repo instructions.\n")
+        self.assertNotIn("In-repo instructions.", self.run_hook("session-start", self.repo))
+
+    def test_stop_does_not_ask_for_a_log_line_when_the_repo_keeps_its_knowledge(self):
+        self.keep_knowledge_in_repo()
+        self.run_hook("session-start", self.repo)
+        self.commit()
+        self.assertEqual(self.run_hook("stop", self.repo), "")
 
     def synced_vaults(self):
         """Turns self.vault into a clone of a bare remote and returns the remote and a second clone."""

@@ -98,6 +98,22 @@ def area_notes(cwd, repo):
     return found
 
 
+def repo_keeps_knowledge(cwd):
+    # A folder in the repo, or a link to a separate knowledge repo.
+    root = git(cwd, "rev-parse", "--show-toplevel")
+    return bool(root) and (Path(root) / ".knowledge").is_dir()
+
+
+def linked_instructions(cwd):
+    # Claude Code silently skips an AGENTS.md that links outside the repo. Other harnesses follow the link.
+    # Only for links made on this machine: a tracked one came with the repo and could point anywhere.
+    root = Path(git(cwd, "rev-parse", "--show-toplevel"))
+    agents = root / ".knowledge/AGENTS.md"
+    if not (root / ".knowledge").is_symlink() or git(root, "ls-files", "--", ".knowledge") or not agents.is_file():
+        return None
+    return f"## Project instructions: {agents.resolve()}\n{agents.read_text().strip()}"
+
+
 def open_tasks(stems):
     links = {f"[[{s}]]" for s in stems}
     tasks = []
@@ -153,6 +169,11 @@ def vault_context(cwd):
             warning = area_problems(note, text)
             if warning:
                 out.append(warning)
+    if repo_keeps_knowledge(cwd):
+        out.append("This repo keeps its own knowledge in .knowledge/: follow its AGENTS.md. Don't write its facts, decisions, tasks or session log to the vault.")
+        instructions = linked_instructions(cwd)
+        return out + [instructions] if instructions else out
+    if areas:
         tasks = open_tasks([n.stem for n in areas])
         out.append("## Open tasks\n" + ("\n".join(tasks) if tasks else "(none)"))
     else:
@@ -184,6 +205,8 @@ def unlogged_commits(data):
     vault = VAULT.resolve()
     # The vault's own commits are sync commits, not work to log.
     if not repo or not state_file.exists() or cwd == vault or vault in cwd.parents:
+        return None
+    if repo_keeps_knowledge(cwd):
         return None
     state = json.loads(state_file.read_text())
     email = git(cwd, "config", "user.email") or ""

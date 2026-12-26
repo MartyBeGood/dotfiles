@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+"""Keeps notes about a repo in .knowledge/, a git repo of its own that the surrounding repo never sees.
+
+  knowledge init            start new notes for the current repo
+  knowledge clone <url>     fetch existing notes for the current repo
+  knowledge link            restore the links, excludes and hooks (runs in new worktrees)
+  knowledge status          list notes that may be stale, uncommitted or unpushed (runs after commit and merge)
+  knowledge verify <note>   record that a note is correct as of HEAD
+  knowledge check           check the metadata in the notes (runs before they are committed)
+
+Worktrees share the notes of the main checkout.
+"""
+import os, re, shlex, shutil, subprocess, sys
+from pathlib import Path
+
+LINKS = {
+    "AGENTS.md": ".knowledge/AGENTS.md",
+    ".agents/skills": "../.knowledge/skills",
+    ".claude/skills": "../.knowledge/skills",
+}
+# In a worktree AGENTS.md links outside the checkout. Claude Code skips it there, so the vault plugin prints it at session start.
+SHADOWS_AGENTS = ("CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md")
+AGENTS_MAX_BYTES = 6144  # every harness loads AGENTS.md into every session
+FRONTMATTER = re.compile(r"---\n(.*?)^---$", re.S | re.M)
+
+TEMPLATE = {
+    "AGENTS.md": """# <Name>
+
+<What this repo is, in two sentences.>
+
+## Commands
+
+## Hard constraints
+
+- This knowledge is private. Never mention `.knowledge/` or its files in commits, branches, pull requests or code of the repo it describes, and never force-add the links.
+
+## Read before you work on
+
+- hosts, structure, boundaries: `.knowledge/architecture.md`
+- replacing a tool or approach: `.knowledge/adr/`
+- open or deferred work: `.knowledge/tasks/`
+- a term you are unsure of: `.knowledge/GLOSSARY.md`
+
+Create these files when there is something to put in them.
+
+## Recording knowledge
+
+What someone working in this repo needs to know goes in `.knowledge/`, not in your harness's own memory. Link to code instead of repeating versions, ports or schedules.
+
+`.knowledge/` is a git repo of its own, ignored by the repo around it. Search it by name, because `rg` skips it: `rg <term> .knowledge/`. Commit and push notes there (`git -C .knowledge`). In a worktree it links to the main checkout's notes, so edit them at their real path (`realpath .knowledge`). Never run `git clean -ffdx`: it deletes the notes.
+
+- Current state and the reasons behind it: `architecture.md`, rewritten in place, without history.
+- A decision that is hard to reverse, surprising, and a real trade-off: `adr/0001-slug.md` with `status: accepted`. Smaller ones are a line in `architecture.md`.
+- Deferred work: `tasks/<slug>.md` with `title`, `status` (backlog, active) and `priority` (high, medium, low). The plan goes in the same file. Delete it when the work lands.
+
+Notes list the code they describe in their frontmatter, for example `covers: [app/models/**]`. After a commit or merge, a hook lists notes whose code changed. Check each one, correct it, then run `knowledge verify <note>`.
+""",
+    "hk.pkl": """amends "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Builtins.pkl"
+
+// Offline, and always every note: renaming one breaks links in files the commit doesn't touch.
+local links = new Step {
+    check = "git ls-files -z '*.md' | xargs -0 lychee --offline --include-fragments --no-progress"
+}
+
+local metadata = new Step {
+    check = "knowledge check"
+}
+
+hooks {
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps = new Mapping<String, Step> {
+            ["gitleaks"] = (Builtins.gitleaks) { scan = "staged" }
+            ["trailing-whitespace"] = Builtins.trailing_whitespace
+            ["newlines"] = Builtins.newlines
+            ["markdown"] = Builtins.rumdl
+            ["links"] = links
+            ["metadata"] = metadata
+        }
+    }
+    ["check"] {
+        steps = new Mapping<String, Step> {
+            ["gitleaks"] = Builtins.gitleaks
+            ["markdown"] = Builtins.rumdl
+            ["links"] = links
+            ["metadata"] = metadata
+        }
+    }
+}
+""",
+    "mise.toml": """[tools]
+gitleaks = "latest"
+hk = "2.18.0" # same version as the package URIs in hk.pkl
+lychee = "0.24.2"
+pkl = "latest"
+rumdl = "0.4.4"
+
+[tasks.setup]
+description = "Install the tools and git hooks"
+run = "hk install --mise"
+""",
+    ".rumdl.toml": """# One sentence stays on one line, so no line length limit.
+[global]
+disable = ["MD013"]
+""",
+    ".gitignore": ".rumdl_cache/\n",
+}
+
+# Inside a hook these point at the repo that runs it, which would redirect calls meant for the other repo.
+for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"):
+    os.environ.pop(name, None)
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True)
+
+
+def toplevel(path):
+    r = git(path, "rev-parse", "--show-toplevel")
+    return Path(r.stdout.strip()) if r.returncode == 0 else None
+
+
+def frontmatter(text):
+    match = FRONTMATTER.match(text)
+    fields = {}
+    for line in match.group(1).splitlines() if match else []:
+        key, sep, value = line.partition(":")
+        value = value.strip()
+        if sep and value.startswith("[") and value.endswith("]"):
+            fields[key] = [v.strip() for v in value[1:-1].split(",") if v.strip()]
+        elif sep:
+            fields[key] = value
+    return fields
+
+
+def as_list(value):
+    return value if isinstance(value, list) else [value]
+
+
+def work_repo():
+    return toplevel(".") or sys.exit("knowledge: run this inside a git repository")
+
+
+def main_checkout(root):
+    first = git(root, "worktree", "list", "--porcelain").stdout.split("\n\n")[0].splitlines()
+    if "bare" in first:
+        sys.exit("knowledge: worktrees of a bare repository are not supported")
+    return Path(first[0].removeprefix("worktree "))
+
+
+def find_notes(root):
+    notes = main_checkout(root) / ".knowledge"
+    if not notes.is_dir():
+        sys.exit("knowledge: no .knowledge here; run `knowledge init` or `knowledge clone <url>`")
+    if toplevel(notes) != notes.resolve():
+        sys.exit("knowledge: .knowledge is part of this repo, not a git repo of its own")
+    return notes.resolve()
+
+
+def new_notes():
+    notes = main_checkout(work_repo()) / ".knowledge"
+    if os.path.lexists(notes):
+        sys.exit(f"knowledge: {notes} already exists")
+    return notes
+
+
+def set_up(notes):
+    for args in (["trust", "-q"], ["run", "setup"]):
+        subprocess.run(["mise", *args], cwd=notes, check=True)
+    root = work_repo()
+    problems = make_links(root)
+    if root != notes.parent:
+        problems += make_links(notes.parent)
+    if problems:
+        sys.exit("\n".join(f"knowledge: {p}" for p in problems))
+
+
+def init():
+    notes = new_notes()
+    notes.mkdir()
+    for name, text in TEMPLATE.items():
+        (notes / name).write_text(text)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(notes)], check=True)
+    set_up(notes)
+    print(f"Created {notes}. Fill in AGENTS.md, commit, and add a remote: until then these notes exist only here.")
+
+
+def clone(url):
+    notes = new_notes()
+    if subprocess.run(["git", "clone", "-q", url, str(notes)]).returncode:
+        sys.exit(1)
+    if not (notes / "AGENTS.md").is_file():
+        shutil.rmtree(notes)
+        sys.exit(f"knowledge: {url} has no AGENTS.md, so it holds no notes")
+    set_up(notes)
+
+
+def link():
+    problems = make_links(work_repo())
+    if problems:
+        sys.exit("\n".join(f"knowledge: {p}" for p in problems))
+
+
+def make_links(root):
+    """Links one checkout to the notes. Returns what stood in the way; existing files are never replaced."""
+    notes, problems, ours = find_notes(root), [], ["/.knowledge"]
+    links = LINKS if root == notes.parent else {".knowledge": str(notes), **LINKS}
+    for name, dest in links.items():
+        path = root / name
+        if not os.path.lexists(path):
+            path.parent.mkdir(exist_ok=True)
+            path.symlink_to(dest)
+        elif not (path.is_symlink() and os.readlink(path) == dest):
+            problems.append(f"{path} already exists and was left alone")
+            continue
+        ours.append(f"/{name}")
+
+    exclude = root / git(root, "rev-parse", "--git-path", "info/exclude").stdout.strip()
+    text = exclude.read_text() if exclude.exists() else ""
+    missing = [line for line in dict.fromkeys(ours) if line not in text.splitlines()]
+    if missing:
+        exclude.parent.mkdir(exist_ok=True)
+        exclude.write_text(text + ("\n" if text and not text.endswith("\n") else "") + "\n".join(missing) + "\n")
+
+    tool = shlex.quote(os.path.abspath(__file__))
+    set_hook(root, "knowledge-link", ["post-checkout"], f"{tool} link >/dev/null 2>&1 || true")
+    set_hook(root, "knowledge-status", ["post-commit", "post-merge"], f"{tool} status || true")
+
+    version = re.search(r"(\d+)\.(\d+)", git(root, "--version").stdout)
+    if version and tuple(map(int, version.groups())) < (2, 54):
+        print("Warning: the hooks need git 2.54; run `knowledge link` in new worktrees and `knowledge status` after pulling")
+    return problems + [f"{name} exists, so Claude Code reads it instead of AGENTS.md" for name in SHADOWS_AGENTS if (root / name).exists()]
+
+
+def set_hook(root, name, events, command):
+    if git(root, "config", "--local", "--get-all", f"hook.{name}.event").stdout.split() != events:
+        git(root, "config", "--local", "--unset-all", f"hook.{name}.event")
+        for event in events:
+            git(root, "config", "--local", "--add", f"hook.{name}.event", event)
+    git(root, "config", "--local", f"hook.{name}.command", command)
+
+
+def unsaved(notes):
+    """Notes live inside the work checkout, so whatever isn't pushed is lost with it."""
+    changed = len(git(notes, "status", "--porcelain", "-uall").stdout.splitlines())
+    found = [f"{changed} uncommitted file(s)"] if changed else []
+    if not git(notes, "remote").stdout.strip():
+        return found + ["no remote, so the notes exist only in this checkout"]
+    ahead = git(notes, "rev-list", "--count", "HEAD", "--not", "--remotes").stdout.strip()
+    return found + ([f"{ahead} unpushed commit(s)"] if ahead not in ("", "0") else [])
+
+
+def status():
+    root = work_repo()
+    git_dir = root / git(root, "rev-parse", "--git-dir").stdout.strip()
+    if any((git_dir / d).exists() for d in ("rebase-merge", "rebase-apply")):
+        return  # a rebase fires post-commit for every commit it replays
+    notes = find_notes(root)
+    problems = [f": {u}" for u in unsaved(notes)]
+    for file in sorted(notes.rglob("*.md")):
+        name, fields = str(file.relative_to(notes)), frontmatter(file.read_text())
+        if not fields.get("covers"):
+            continue
+        patterns = [f":(top,glob){p}" for p in as_list(fields["covers"])]
+        for shown, pattern in zip(as_list(fields["covers"]), patterns):
+            if not git(root, "ls-files", "--", pattern).stdout:
+                problems.append(f"/{name}: covers `{shown}`, which matches no tracked file; fix or remove the pattern")
+        sha, todo = fields.get("verified"), f"check it, then run `knowledge verify {shlex.quote(name)}`"
+        if not sha:
+            problems.append(f"/{name}: never verified against the code; {todo}")
+            continue
+        changed = git(root, "diff", "--name-only", sha, "HEAD", "--", *patterns)
+        if changed.returncode:
+            problems.append(f"/{name}: verified at {sha[:9]}, which is not in this clone; {todo}")
+        elif changed.stdout:
+            files = changed.stdout.splitlines()
+            more = f" and {len(files) - 5} more" if len(files) > 5 else ""
+            problems.append(f"/{name}: may be stale, {', '.join(files[:5])}{more} changed since {sha[:9]}; {todo}")
+    if problems:
+        sys.exit("\n".join(f".knowledge{p}" for p in problems))
+
+
+def verify(*names):
+    root = work_repo()
+    notes, head = find_notes(root), git(root, "rev-parse", "HEAD").stdout.strip()
+    for name in names:
+        file = (notes / name.removeprefix(".knowledge/")).resolve()
+        if notes not in file.parents or not file.is_file():
+            sys.exit(f"knowledge: no note {name} in {notes}")
+        text = file.read_text()
+        if not frontmatter(text).get("covers"):
+            sys.exit(f"knowledge: {name} has no `covers:` in its frontmatter, so there is nothing to verify it against")
+        end = FRONTMATTER.match(text).end(1)
+        fields = re.sub(r"(?m)^verified:.*\n", "", text[:end])
+        file.write_text(f"{fields}verified: {head}{chr(10)}{text[end:]}")
+
+
+def check():
+    root = toplevel(".") or sys.exit("knowledge: run this inside a knowledge repo")
+    problems, numbers = [], {}
+
+    def one_of(path, fields, key, allowed):
+        if fields.get(key) not in allowed:
+            problems.append(f"{path}: frontmatter needs `{key}:` set to one of {', '.join(allowed)}")
+
+    for file in sorted(root.rglob("*.md")):
+        path, fields = str(file.relative_to(root)), frontmatter(file.read_text())
+        for key in ("covers", "blocked_by"):
+            if isinstance(fields.get(key), str):
+                problems.append(f"{path}: write it as a list, `{key}: [a, b]`")
+        if file.parent == root / "tasks":
+            if not fields.get("title"):
+                problems.append(f"{path}: frontmatter needs a `title:`")
+            one_of(path, fields, "status", ("backlog", "active"))
+            one_of(path, fields, "priority", ("high", "medium", "low"))
+            for blocker in as_list(fields.get("blocked_by", [])):
+                if not (root / f"tasks/{blocker}.md").exists():
+                    problems.append(f"{path}: blocked_by names tasks/{blocker}.md, which does not exist; remove it if that task is done")
+        elif file.parent == root / "adr":
+            number = re.match(r"\d{4}(?=-)", file.name)
+            if not number:
+                problems.append(f"{path}: name it like 0001-slug.md")
+            elif numbers.setdefault(number[0], path) != path:
+                problems.append(f"{path}: number {number[0]} is taken by {numbers[number[0]]}, use the next free one")
+            one_of(path, fields, "status", ("accepted", "superseded"))
+            if fields.get("status") == "superseded" and not (root / f"adr/{fields.get('superseded_by')}.md").exists():
+                problems.append(f"{path}: superseded_by must name the ADR that replaces it, like 0002-slug")
+
+    size = (root / "AGENTS.md").stat().st_size
+    if size > AGENTS_MAX_BYTES:
+        problems.append(f"AGENTS.md: {size} bytes, limit {AGENTS_MAX_BYTES}; move detail into other notes and point to them")
+    if problems:
+        sys.exit("\n".join(problems))
+
+
+def main(argv):
+    commands = {"init": (init, 0), "clone": (clone, 1), "link": (link, 0), "status": (status, 0), "check": (check, 0)}
+    if len(argv) >= 2 and argv[0] == "verify":
+        verify(*argv[1:])
+    elif argv and argv[0] in commands and len(argv) - 1 == commands[argv[0]][1]:
+        commands[argv[0]][0](*argv[1:])
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

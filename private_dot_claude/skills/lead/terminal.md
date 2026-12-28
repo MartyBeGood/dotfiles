@@ -5,6 +5,12 @@ Workers run in the multiplexer the lead runs in:
 - `HC_TERMINAL_ID` is set: follow [herdr.md](herdr.md).
 - Otherwise (`REX_SESSION` or `REX_BLOCK` is set): follow [rex.md](rex.md).
 
+Workers run in the harness the lead runs in. Check the environment, not your system prompt: OpenCode can run Claude through Claude Code, which then introduces itself as Claude Code.
+
+- `OPENCODE_SESSION_ID` is set: follow [opencode.md](opencode.md) for the agent command, waiting and follow-ups. The multiplexer file covers opening, reading and closing the tab.
+- Otherwise, `CLAUDECODE` is set: the agent command is `claude --model <your model id> 'Read and follow the brief in <brief path>.'`, and the multiplexer file covers the rest.
+- Neither: tell me this skill doesn't cover your harness yet, and stop.
+
 Keep briefs, follow-ups, schemas, reports, and logs in a run directory in your scratchpad. Wait for runs with background commands, so you are notified when they end.
 
 - Start a work run with the prompt `Read and follow the brief in <brief path>.` Send follow-ups the same way: write the follow-up to a file and send `Read and follow <path>.`

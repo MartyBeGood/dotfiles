@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Lead
 
-Run this workflow from a Claude session inside Mooring, Rex or Herdr, started in the folder that holds the repos (`<repos>`). Workers run in the app the lead runs in:
+Run this workflow from a Claude Code or OpenCode session inside Mooring, Rex or Herdr, started in the folder that holds the repos (`<repos>`). Workers run in the app the lead runs in:
 
 - `T3CODE_THREAD_ID` is set: follow [mooring.md](mooring.md).
 - Otherwise, `HC_TERMINAL_ID`, `REX_BLOCK` or `REX_SESSION` is set: follow [terminal.md](terminal.md).
@@ -26,7 +26,7 @@ The plan names, per unit, the repo, the branch, its base, the checkout, and for 
 
 ## Runs
 
-Each run starts in its unit's checkout. Work runs are interactive Claude sessions with their own tab or thread, so I can watch them; the runner file says how to start one, send it follow-ups, get its report, and wait for it. Name a run `<unit>-work`, where the unit is its checkout's folder name with each `.` replaced by `-`. Every brief starts by having the agent check that `git rev-parse --show-toplevel` is that checkout, and stop if it isn't.
+Each run starts in its unit's checkout. Work runs are interactive sessions with their own tab or thread, so I can watch them. They use the harness you run in and a model from your model's family (Claude for Claude, GPT for GPT): your own model, unless I name another. The runner file says how to start one, send it follow-ups, get its report, and wait for it. Name a run `<unit>-work`, where the unit is its checkout's folder name with each `.` replaced by `-`. Every brief starts by having the agent check that `git rev-parse --show-toplevel` is that checkout, and stop if it isn't.
 
 A work turn ends `done` (read its report), `blocked` (it waits on a question or approval), or `error` (it failed or exited: read it and tell me).
 

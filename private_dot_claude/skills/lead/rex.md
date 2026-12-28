@@ -12,3 +12,5 @@ Work run:
 Read a tab's screen with `rex capture -s "$REX_SESSION" -b <block> --trim | tail -n 100`. Close a tab with `rex block close -s "$REX_SESSION" <block>`.
 
 Rex can't tell when I'm typing in a worker's tab, so a follow-up could mix with my draft. Before sending one, tell me which tab you're about to send to.
+
+For more usage options, see the `/rex` skill.

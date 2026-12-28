@@ -3,7 +3,7 @@
 Workers run in the multiplexer the lead runs in:
 
 - `HC_TERMINAL_ID` is set: follow [herdr.md](herdr.md).
-- Otherwise (`REX_SESSION` is set): follow [rex.md](rex.md).
+- Otherwise (`REX_SESSION` or `REX_BLOCK` is set): follow [rex.md](rex.md).
 
 Keep briefs, follow-ups, schemas, reports, and logs in a run directory in your scratchpad. Wait for runs with background commands, so you are notified when they end.
 

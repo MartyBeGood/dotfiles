@@ -9,7 +9,7 @@ disable-model-invocation: true
 Run this workflow from a Claude session inside Mooring, Rex or Herdr, started in the folder that holds the repos (`<repos>`). Workers run in the app the lead runs in:
 
 - `T3CODE_THREAD_ID` is set: follow [mooring.md](mooring.md).
-- Otherwise, `HC_TERMINAL_ID` or `REX_SESSION` is set: follow [terminal.md](terminal.md).
+- Otherwise, `HC_TERMINAL_ID`, `REX_BLOCK` or `REX_SESSION` is set: follow [terminal.md](terminal.md).
 - None: ask me to start the lead in Mooring, Rex or Herdr.
 
 Use `$ARGUMENTS` and the current conversation as the brief.

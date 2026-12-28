@@ -30,7 +30,7 @@ Each run starts in its unit's checkout. Work runs are interactive sessions with 
 
 A work turn ends `done` (read its report), `blocked` (it waits on a question or approval), or `error` (it failed or exited: read it and tell me).
 
-Review runs are the `codex exec` commands from my instructions, not work sessions: run each as a background command with `-C` set to the unit's checkout, with its brief and report in a run directory in your scratchpad, and read its report when it exits.
+Reviews go through the `second-opinion` skill, not work sessions. Run each from the unit's checkout, with its brief and report in a run directory in your scratchpad.
 
 At handoff, create each unit's branch in its checkout; the work run commits its tasks there freely, following my commit rules. Pushing still needs my approval.
 

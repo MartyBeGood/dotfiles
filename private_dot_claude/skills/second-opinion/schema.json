@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "findings"],
+  "properties": {
+    "verdict": { "type": "string", "enum": ["approve", "changes"] },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["location", "problem", "fix"],
+        "properties": {
+          "location": { "type": "string", "description": "File and lines, or the plan section" },
+          "problem": { "type": "string", "description": "What goes wrong, and when" },
+          "fix": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -172,6 +172,17 @@ class VaultHooks(unittest.TestCase):
         self.commit()
         self.assertEqual(self.run_hook("stop", self.repo), "")
 
+    def test_stop_does_not_ask_for_a_log_line_inside_the_knowledge_repo(self):
+        self.keep_knowledge_in_repo()
+        know = self.repo / ".knowledge"
+        git_in(know, "init", "-q")
+        identify(know)
+        (know / "tasks").mkdir()
+        self.run_hook("session-start", self.repo)
+        git_in(know, "commit", "-q", "--allow-empty", "-m", "x")
+        self.assertEqual(self.run_hook("stop", know), "")
+        self.assertEqual(self.run_hook("stop", know / "tasks"), "")
+
     def synced_vaults(self):
         """Turns self.vault into a clone of a bare remote and returns the remote and a second clone."""
         remote, other = self.tmp / "remote.git", self.tmp / "other"

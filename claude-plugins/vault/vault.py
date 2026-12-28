@@ -99,9 +99,9 @@ def area_notes(cwd, repo):
 
 
 def repo_keeps_knowledge(cwd):
-    # A folder in the repo, or a link to a separate knowledge repo.
+    # A folder in the repo, or a link to a separate knowledge repo. The cwd can also be inside that knowledge repo.
     root = git(cwd, "rev-parse", "--show-toplevel")
-    return bool(root) and (Path(root) / ".knowledge").is_dir()
+    return bool(root) and (Path(root).name == ".knowledge" or (Path(root) / ".knowledge").is_dir())
 
 
 def linked_instructions(cwd):

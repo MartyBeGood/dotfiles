@@ -12,3 +12,22 @@
     - If you use bash, source `~/.config/bash/user.sh`
     - Note that I use zsh, so the bash files receive a bit less love. I do my best to keep the functionality the same though.
 
+
+## Shared agent skills
+
+Codex and OpenCode discover personal skills in `~/.agents/skills`. Claude Code
+discovers the same skills through individual links in `~/.claude/skills`.
+
+Chezmoi pins the Matt Pocock bundle in
+`.chezmoiexternals/mattpocock-skills.toml`. Its links in both skill directories
+match the upstream plugin's manifest. When updating the pin, update the
+checksum and the links to match the new manifest.
+
+Before applying on an existing machine, back up any local changes in skill
+directories that chezmoi will replace with links. After applying, check that the
+links resolve to readable `SKILL.md` files and that Claude lists the personal
+skills in `/skills`. If the Claude plugin is enabled, then run
+`claude plugin disable --scope user mattpocock-skills@claude-plugins-official`.
+Use commands such as `/grill-with-docs` in Claude after the switch.
+
+Keep shared personal skill files under `dot_agents/skills` in this repo.

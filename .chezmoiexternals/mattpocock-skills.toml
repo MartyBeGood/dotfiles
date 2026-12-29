@@ -1,0 +1,8 @@
+# The Claude marketplace commit for mattpocock-skills 1.3.1.
+[".local/share/agent-skills/mattpocock"]
+  type = "archive"
+  url = "https://codeload.github.com/mattpocock/skills/tar.gz/49dd158d1076134a641b33efb035946536778336"
+  format = "tar.gz"
+  stripComponents = 1
+  include = ["*/skills/**", "*/LICENSE"]
+  checksum.sha256 = "771c812b0af43ab8e641b887eac2a8d441a464a3f9af05f4376d3ebb3e51329e"

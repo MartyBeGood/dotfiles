@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # Run: python3 test_vault.py
-import json, os, subprocess, sys, tempfile, time, unittest
+import json, os, shutil, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 
 HOOK = Path(__file__).with_name("vault.py")
+TOOL = HOOK.resolve().parents[2] / "dot_local/bin/executable_knowledge"
 
 
 def git_in(cwd, *args):
@@ -43,10 +44,12 @@ class VaultHooks(unittest.TestCase):
         self.git("commit", "-q", "--allow-empty", "-m", "x")
         return self.git("rev-parse", "--short=7", "HEAD")
 
-    def run_hook(self, mode, cwd, vault=None, **data):
+    def run_hook(self, mode, cwd, vault=None, tool=TOOL, **data):
         env = {**os.environ, "VAULT_PATH": str(vault or self.vault), "VAULT_HOOK_STATE": str(self.state)}
         payload = json.dumps({"session_id": "s1", "cwd": str(cwd), **data})
-        return subprocess.run([sys.executable, HOOK, mode], input=payload, env=env, capture_output=True, text=True).stdout
+        result = subprocess.run([sys.executable, tool, mode], input=payload, env=env, capture_output=True, text=True, check=True)
+        self.assertEqual(result.stderr, "")
+        return result.stdout
 
     def test_session_start_shows_area_open_tasks_and_log_tail(self):
         out = self.run_hook("session-start", self.repo / "sub")
@@ -64,6 +67,29 @@ class VaultHooks(unittest.TestCase):
                 self.assertIn(rules, out)
                 self.assertIn(str(guide), out)
                 self.assertNotIn(guide.read_text().strip(), out)
+
+    def test_source_shim_passes_hook_input_to_knowledge(self):
+        out = self.run_hook("session-start", self.repo, tool=HOOK)
+        self.assertIn("Shop current state.", out)
+        self.assertTrue((self.state / "s1").is_file())
+
+    def test_cached_plugin_shim_uses_installed_knowledge(self):
+        home = self.tmp / "home"
+        shim = home / ".claude/plugins/cache/dotfiles/vault/1.4.0/vault.py"
+        installed = home / ".local/bin/knowledge"
+        docs = home / ".local/share/knowledge-vault"
+        for path in (shim, installed, docs):
+            path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(HOOK, shim)
+        shutil.copyfile(TOOL, installed)
+        docs.symlink_to(HOOK.resolve().parent, target_is_directory=True)
+        env = {**os.environ, "HOME": str(home), "VAULT_PATH": str(self.vault), "VAULT_HOOK_STATE": str(self.state)}
+        payload = json.dumps({"cwd": str(self.repo), "session_id": "s1"})
+        result = subprocess.run([sys.executable, shim, "session-start"], input=payload, env=env, capture_output=True, text=True, check=True)
+        self.assertEqual(result.stderr, "")
+        self.assertIn(HOOK.with_name("MEMORY.md").read_text().strip(), result.stdout)
+        self.assertIn("Shop current state.", result.stdout)
+        self.assertTrue((self.state / "s1").is_file())
 
     def test_session_start_prints_rules_and_warns_when_state_is_unusable(self):
         self.state.write_text("a file where the state directory should be")
@@ -212,6 +238,17 @@ class VaultHooks(unittest.TestCase):
         self.run_hook("session-start", self.tmp)
         self.assertEqual((self.vault / "Areas/other.md").read_text(), "from elsewhere\n")
 
+    def test_context_displays_local_notes_without_syncing_or_tracking(self):
+        _, other = self.synced_vaults()
+        (other / "Areas/shop-app.md").write_text("from elsewhere\n")
+        self.run_hook("stop", self.tmp, vault=other)
+        env = {**os.environ, "VAULT_PATH": str(self.vault), "VAULT_HOOK_STATE": str(self.state)}
+        result = subprocess.run([sys.executable, TOOL, "context"], cwd=self.repo / "sub", env=env, capture_output=True, text=True, check=True)
+        self.assertIn("Shop current state.", result.stdout)
+        self.assertIn("Open thing", result.stdout)
+        self.assertFalse(self.state.exists())
+        self.assertIn("Shop current state.", (self.vault / "Areas/shop-app.md").read_text())
+
     def test_concurrent_log_appends_both_land(self):
         remote, other = self.synced_vaults()
         for clone, line in ((other, "- [2026-12-07] from other\n"), (self.vault, "- [2026-12-07] from here\n")):
@@ -243,7 +280,7 @@ class VaultHooks(unittest.TestCase):
         self.assertEqual(self.run_hook("stop", self.vault), "")
 
     def test_garbage_input_fails_open(self):
-        r = subprocess.run([sys.executable, HOOK, "stop"], input="not json", capture_output=True, text=True)
+        r = subprocess.run([sys.executable, TOOL, "stop"], input="not json", capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
 

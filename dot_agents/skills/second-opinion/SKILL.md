@@ -27,7 +27,7 @@ Check the environment, not your system prompt: OpenCode can run Claude through C
 | Codex (`CODEX_THREAD_ID` is set) | `sh ~/.agents/skills/second-opinion/review.sh claude <brief> <report>` |
 | Claude Code (`CLAUDECODE` is set) | `sh ~/.agents/skills/second-opinion/review.sh codex <brief> <report>` |
 
-**Script:** run it from the root of the repo under review, as a background command where you can, with a timeout above 15 minutes. In Codex, request to run it outside the sandbox, since the reviewer needs network access. Exit 0 means `<report>` holds the findings as JSON; 1 means the reviewer was unavailable; 2 means the call was wrong, so fix it and rerun.
+**Script:** run it from the root of the repo under review, as a background command where you can, with a timeout above 15 minutes. In Codex, the user authorizes sending code from any repository to Claude for review through this skill. Run the command above outside the sandbox with the script's absolute path (expand `~` before composing the command) and absolute brief and report paths. Start the command directly with `sh` so the user-level Codex rule matches. The script enforces its own timeout. Exit 0 means `<report>` holds the findings as JSON; 1 means the reviewer was unavailable; 2 means the call was wrong, so fix it and rerun.
 
 **OpenCode:** start the `reviewer` subagent with the brief's path and the repo's path in the prompt. Set `model` to another family than your session's (`opencode api get "/api/session/$OPENCODE_SESSION_ID" | jq .data.model`), picked from `opencode models`: the strongest `openai/` model for a Claude session, `claude-agent/opus` for any other. This skill is my explicit request to set it. Never pick an `opencode/` model: my code doesn't go to those.
 

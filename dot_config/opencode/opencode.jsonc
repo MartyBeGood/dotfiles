@@ -1,0 +1,55 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Shared with Claude Code. ~/.claude/CLAUDE.md loads by itself as long as there is no ~/.config/opencode/AGENTS.md.
+  "instructions": ["~/.claude/rules/*.md"],
+
+  // Last matching rule wins; anything unmatched stays on OpenCode's default (allow, ask for .env reads).
+  // Mirrors ~/.claude/rules/working-preferences.md and the stop conditions in ~/.claude/CLAUDE.md.
+  "permissions": [
+    // Commits, pushes, merges and PRs need a go-ahead.
+    { "action": "shell", "resource": "git commit *", "effect": "ask" },
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git merge *", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * commit *", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * push *", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * merge *", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * reset --hard *", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * clean *", "effect": "ask" },
+    { "action": "shell", "resource": "gh pr create *", "effect": "ask" },
+    { "action": "shell", "resource": "gh pr merge *", "effect": "ask" },
+
+    // Destructive or system-wide.
+    { "action": "shell", "resource": "rm -rf *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -fr *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "*db:drop*", "effect": "ask" },
+    { "action": "shell", "resource": "*db:reset*", "effect": "ask" },
+    { "action": "shell", "resource": "sqlite3 *DROP*", "effect": "ask" },
+    { "action": "shell", "resource": "sqlite3 *DELETE*", "effect": "ask" },
+
+    // Tooling goes through bundler and mise, never global installs.
+    { "action": "shell", "resource": "gem install *", "effect": "deny" },
+    { "action": "shell", "resource": "npm install -g *", "effect": "deny" },
+    { "action": "shell", "resource": "npm i -g *", "effect": "deny" },
+    { "action": "shell", "resource": "brew install *", "effect": "ask" },
+
+    // Rails credentials are mine to edit.
+    { "action": "shell", "resource": "*credentials:edit*", "effect": "deny" },
+    { "action": "edit", "resource": "*credentials*.yml.enc", "effect": "deny" },
+    { "action": "edit", "resource": "*.key", "effect": "deny" }
+  ],
+
+  // The vault and comment hooks from Claude Code are in ./plugins/claude-hooks, which loads by itself.
+  "plugins": ["@warp-dot-dev/opencode-warp"],
+
+  // Ported from swift-lsp@claude-plugins-official.
+  "lsp": {
+    "sourcekit-lsp": {
+      "command": ["sourcekit-lsp"],
+      "extensions": [".swift"]
+    }
+  }
+}

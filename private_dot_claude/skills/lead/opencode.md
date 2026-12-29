@@ -5,8 +5,11 @@ The OpenCode TUI has no model flag, so create the worker's session first, on the
 ```sh
 model=$(opencode api get "/api/session/$OPENCODE_SESSION_ID" | jq -c .data.model)
 opencode api post /api/session --data "$(jq -nc --argjson model "$model" --arg title <unit>-work --arg dir <checkout> \
-  '{title: $title, model: $model, location: {directory: $dir}}')" | jq -r .data.id
+  '{title: $title, model: $model, location: {directory: $dir}, metadata: {leadWorker: true},
+    permissions: [{action: "shell", resource: "git commit *", effect: "allow"}, {action: "shell", resource: "git -C * commit *", effect: "allow"}]}')" | jq -r .data.id
 ```
+
+The permission lets the worker commit on its branch without asking me each time. Pushing still asks. `leadWorker` turns off the vault's stop hook for the worker, since its reminder would start a new turn after the report: log the unit's commits in the vault yourself when it is done.
 
 If I name another model, set `model` to `{"providerID": "...", "id": "..."}` from `opencode models` (`provider/model`).
 

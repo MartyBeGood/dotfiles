@@ -13,7 +13,53 @@
     - Note that I use zsh, so the bash files receive a bit less love. I do my best to keep the functionality the same though.
 
 
-## Shared agent skills
+## Agent setup
+
+Claude Code, Codex and OpenCode share one set of instructions, skills and hooks. Each piece has one source, and each harness gets a link, a pointer or a small adapter to it.
+
+| | Claude Code | OpenCode | Codex |
+|---|---|---|---|
+| Instructions: `~/.agents/AGENTS.md` | `~/.claude/CLAUDE.md` links to it | reads the same link | needs a pointer in `~/.codex/AGENTS.md` |
+| Extra rules: `~/.claude/rules/*.md` | built in | `instructions` in `opencode.jsonc` | needs the same pointer |
+| Skills: `~/.agents/skills` | links in `~/.claude/skills` | built in | built in |
+| Vault hooks | `vault` plugin | `claude-hooks` plugin | needs entries in `~/.codex/hooks.json` |
+| Comment hook | `settings.json` | `claude-hooks` plugin | none |
+
+This repo doesn't manage `~/.codex/AGENTS.md` or `~/.codex/hooks.json`. The first should tell Codex to read the instructions and rules above. The second should run `claude-plugins/vault/vault.py` with `session-start` and `stop`.
+
+### Instructions
+
+Edit `dot_agents/AGENTS.md`, never `~/.claude/CLAUDE.md`: that is a link. No harness reads `~/.agents/AGENTS.md` by itself.
+
+Rules that belong to one machine go in `~/.claude/rules/`. Only Claude Code obeys the `paths` frontmatter there, so a rule for certain files should also say so in its text.
+
+### Vault and hooks
+
+The vault is a folder of Markdown notes outside this repo that serves as the agents' long-term memory. `~/.local/share/llmvault` links to it.
+
+- **Session start:** pulls the vault, then prints its rules (`claude-plugins/vault/MEMORY.md`) and the notes for the current repo.
+- **After an edit:** warns when a vault Area note gets too long or collects history, and when a code comment is hard-wrapped.
+- **Stop:** syncs the vault and reminds the agent once about each commit missing from the log.
+
+`~/.local/bin/knowledge` does the vault work. `vault.py` only launches it, so all harnesses run the same code. `knowledge` also manages private notes for a single repo in `.knowledge/`; run it without arguments for its commands.
+
+Claude Code runs a cached copy of the `vault` plugin. Bump the version in its `plugin.json` when you change `vault.py` or `hooks.json`. `MEMORY.md` and `WRITING.md` are read from this repo, so edits to them apply at once.
+
+In OpenCode, the edit checks don't cover the `patch` tool, which GPT models use.
+
+### Settings
+
+Harnesses write to their own settings, so chezmoi only manages the shared part:
+
+- **Claude Code:** `modify_settings.json` enforces the keys in `private_dot_claude/.settings.json` and leaves the rest of `~/.claude/settings.json` alone.
+- **OpenCode:** shared settings go in `opencode.jsonc`, per-machine ones in `opencode.json`. OpenCode merges them, and the shared file wins. `opencode plugin add` and `opencode mcp add --global` write to `opencode.json` as long as it exists, so chezmoi creates an empty one and never overwrites it.
+
+### Reviews and parallel work
+
+- `second-opinion` has another model review a plan or change: Claude Code asks Codex, Codex asks Claude, and OpenCode uses its `reviewer` agent with a model from another family.
+- `/lead` plans a change across repos and runs the work in parallel sessions. It starts from Claude Code or OpenCode.
+
+### Skills
 
 Codex and OpenCode discover personal skills in `~/.agents/skills`. Claude Code
 discovers the same skills through individual links in `~/.claude/skills`.

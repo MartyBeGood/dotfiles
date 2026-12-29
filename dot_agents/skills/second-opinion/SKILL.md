@@ -24,8 +24,8 @@ Check the environment, not your system prompt: OpenCode can run Claude through C
 | You run in | Reviewer |
 |---|---|
 | OpenCode (`OPENCODE_SESSION_ID` is set) | the `reviewer` subagent, below |
-| Codex (`CODEX_THREAD_ID` is set) | `sh ~/.claude/skills/second-opinion/review.sh claude <brief> <report>` |
-| Claude Code (`CLAUDECODE` is set) | `sh ~/.claude/skills/second-opinion/review.sh codex <brief> <report>` |
+| Codex (`CODEX_THREAD_ID` is set) | `sh ~/.agents/skills/second-opinion/review.sh claude <brief> <report>` |
+| Claude Code (`CLAUDECODE` is set) | `sh ~/.agents/skills/second-opinion/review.sh codex <brief> <report>` |
 
 **Script:** run it from the root of the repo under review, as a background command where you can, with a timeout above 15 minutes. In Codex, request to run it outside the sandbox, since the reviewer needs network access. Exit 0 means `<report>` holds the findings as JSON; 1 means the reviewer was unavailable; 2 means the call was wrong, so fix it and rerun.
 

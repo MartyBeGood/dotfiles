@@ -1,0 +1,6 @@
+# Allow Claude reviews through the second-opinion skill in any checkout.
+prefix_rule(
+    pattern = ["sh", {{ printf "%s/.agents/skills/second-opinion/review.sh" .chezmoi.homeDir | quote }}, "claude"],
+    decision = "allow",
+    justification = "The user authorizes Claude to review code from any repository through the second-opinion skill.",
+)

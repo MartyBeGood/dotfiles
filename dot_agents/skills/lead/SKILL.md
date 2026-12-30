@@ -6,15 +6,15 @@ disable-model-invocation: true
 
 # Lead
 
-Run this workflow from a Claude Code or OpenCode session inside Mooring, Rex or Herdr, started in the folder that holds the repos (`<repos>`). Workers run in the app the lead runs in:
+Start in the folder that holds the repos (`<repos>`). Use Claude Code or OpenCode in Mooring, Rex or Herdr, or Codex in Rex. Workers run in the same harness as the lead.
 
-- `T3CODE_THREAD_ID` is set: follow [mooring.md](mooring.md).
+- `T3CODE_THREAD_ID` is set and the harness is Claude Code or OpenCode: follow [mooring.md](mooring.md).
 - Otherwise, `HC_TERMINAL_ID`, `REX_BLOCK` or `REX_SESSION` is set: follow [terminal.md](terminal.md).
 - None: ask me to start the lead in Mooring, Rex or Herdr.
 
-Use `$ARGUMENTS` and the current conversation as the brief.
+Use the text passed to the skill and the current conversation as the brief.
 
-Invoking `/lead` requests the runs described here. You lead planning and handoff. Before I approve the plan, inspect the repos yourself. Work runs make the edits after I approve the plan.
+Invoke `/lead` in Claude Code or OpenCode, or `$lead` in Codex, to request the runs described here. You lead planning and handoff. Before I approve the plan, inspect the repos yourself. Work runs make the edits after I approve the plan.
 
 ## Units
 

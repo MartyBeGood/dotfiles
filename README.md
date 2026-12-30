@@ -57,7 +57,7 @@ Harnesses write to their own settings, so chezmoi only manages the shared part:
 ### Reviews and parallel work
 
 - `second-opinion` has another model review a plan or change: Claude Code asks Codex, Codex asks Claude, and OpenCode uses its `reviewer` agent with a model from another family.
-- `/lead` plans a change across repos and runs the work in parallel sessions. It starts from Claude Code or OpenCode.
+- `/lead` in Claude Code and OpenCode, and `$lead` in Codex, plan changes and run work in parallel sessions. Codex uses Rex worker tabs.
 
 ### Skills
 

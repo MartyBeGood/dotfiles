@@ -281,6 +281,43 @@ class Knowledge(unittest.TestCase):
             write(self.know, f"adr/{name}.md", "---\nstatus: accepted\n---\n")
         self.assertIn("0001", self.check()[1])
 
+    def test_check_from_the_work_repo_checks_only_its_notes(self):
+        self.clone()
+        (self.work / "app/._README.md").write_bytes(b"\xa3")
+        write(self.work, "tasks/theirs.md", "# Not a note\n")
+        wt = self.tmp / "wt"
+        git(self.work, "worktree", "add", "-q", str(wt), "-b", "wt")
+        places = self.work, self.work / "app", wt, self.know / "skills"
+        for cwd in places:
+            with self.subTest(cwd=cwd):
+                self.assertEqual(self.run_tool("check", cwd=cwd), (0, ""))
+        write(self.know, "tasks/bad.md", "# None\n")
+        for cwd in places:
+            with self.subTest(cwd=cwd, bad=True):
+                code, out = self.run_tool("check", cwd=cwd)
+                self.assertEqual(code, 1)
+                self.assertTrue(out.startswith("tasks/bad.md: "), out)
+
+    def test_check_without_notes_is_an_error(self):
+        for cwd, expected in ((self.work, "knowledge init"), (self.tmp, "inside a git repository")):
+            with self.subTest(cwd=cwd):
+                code, out = self.run_tool("check", cwd=cwd)
+                self.assertEqual(code, 1)
+                self.assertIn(expected, out)
+                self.assertNotIn("Traceback", out)
+
+    def test_check_works_as_the_pre_commit_hook_of_the_notes(self):
+        self.clone()
+        hook = self.know / ".git/hooks/pre-commit"
+        write(self.know, ".git/hooks/pre-commit", f'#!/bin/sh\nexec "{sys.executable}" "{TOOL}" check\n')
+        hook.chmod(0o755)
+        write(self.know, "new.md", "# New\n")
+        commit(self.know)
+        write(self.know, "tasks/bad.md", "# None\n")
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            commit(self.know)
+        self.assertIn("tasks/bad.md", error.exception.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

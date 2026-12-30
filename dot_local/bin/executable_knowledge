@@ -320,7 +320,9 @@ def verify(*names):
 
 
 def check():
-    root = toplevel(".") or sys.exit("knowledge: run this inside a knowledge repo")
+    root = work_repo()
+    if main_checkout(root).name != ".knowledge":
+        root = find_notes(root)
     problems, numbers = [], {}
 
     def one_of(path, fields, key, allowed):

@@ -47,6 +47,15 @@ then
   eval "$(starship init zsh)"
 fi
 
+# Tell the terminal when a command starts and ends (OSC 133 C and D). Martty refreshes its Changes panel on them.
+if [[ -n "$HC_TERMINAL_ID" ]]; then
+  autoload -Uz add-zsh-hook
+  _command_started() { print -n '\e]133;C\a' }
+  _command_ended() { print -n "\e]133;D;$?\a" }
+  add-zsh-hook preexec _command_started
+  add-zsh-hook precmd _command_ended
+fi
+
 if type zoxide &>/dev/null; then
   eval "$(zoxide init zsh)"
 fi

@@ -20,7 +20,7 @@ Claude Code, Codex and OpenCode share one set of instructions, skills and hooks.
 | | Claude Code | OpenCode | Codex |
 |---|---|---|---|
 | Instructions: `~/.agents/AGENTS.md` | `~/.claude/CLAUDE.md` links to it | reads the same link | needs a pointer in `~/.codex/AGENTS.md` |
-| Extra rules: `~/.claude/rules/*.md` | built in | `instructions` in `opencode.jsonc` | needs the same pointer |
+| Extra rules: `~/.agents/rules/*.md` | links in `~/.claude/rules` | `instructions` in `opencode.jsonc` | needs the same pointer |
 | Skills: `~/.agents/skills` | links in `~/.claude/skills` | built in | built in |
 | Vault hooks | `vault` plugin | `claude-hooks` plugin | needs entries in `~/.codex/hooks.json` |
 | Comment hook | `settings.json` | `claude-hooks` plugin | none |
@@ -31,7 +31,7 @@ This repo doesn't manage `~/.codex/AGENTS.md` or `~/.codex/hooks.json`. The firs
 
 Edit `dot_agents/AGENTS.md`, never `~/.claude/CLAUDE.md`: that is a link. No harness reads `~/.agents/AGENTS.md` by itself.
 
-Rules that belong to one machine go in `~/.claude/rules/`. Only Claude Code obeys the `paths` frontmatter there, so a rule for certain files should also say so in its text.
+Rules that belong to one machine go in `~/.agents/rules/`, each with a link in `~/.claude/rules/` for Claude Code. Only Claude Code obeys their `paths` frontmatter, so a rule for certain files should also say so in its text.
 
 ### Vault and hooks
 

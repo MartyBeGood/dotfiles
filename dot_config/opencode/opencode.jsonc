@@ -2,7 +2,7 @@
   "$schema": "https://opencode.ai/config.json",
   // Shared with Claude Code. ~/.claude/CLAUDE.md, a link to ~/.agents/AGENTS.md, loads by itself as long as there is no ~/.config/opencode/AGENTS.md.
   "instructions": [
-    "~/.claude/rules/*.md"
+    "~/.agents/rules/*.md"
   ],
   // Last matching rule wins; anything unmatched stays on OpenCode's default (allow, ask for .env reads).
   // Mirrors the Git and Ruby sections and the stop conditions in ~/.agents/AGENTS.md.

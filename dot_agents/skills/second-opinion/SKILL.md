@@ -1,6 +1,7 @@
 ---
 name: second-opinion
-description: Use when a plan, spec or code change needs an independent review by another model, when my instructions call for a second opinion, or when I ask for one.
+description: Get an independent review of a plan, spec or code change from another model only when I explicitly ask for a second opinion.
+disable-model-invocation: true
 argument-hint: "[what to review; default: the current plan or uncommitted changes]"
 ---
 
